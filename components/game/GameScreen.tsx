@@ -10,6 +10,16 @@ import {
 } from "react";
 import { Blink } from "@/components/ui";
 import type { GameControls } from "@/lib/data";
+import {
+  fetchGameSummary,
+  fmtScore,
+  qualifies,
+  submitErrorText,
+  submitScore,
+  type GameSummary,
+  type SubmitError,
+} from "@/lib/leaderboard";
+import { getLastInitials, setLastInitials } from "@/lib/player";
 import type {
   EngineEvents,
   EngineHandle,
@@ -32,25 +42,21 @@ type State =
 const MAX_LIVES = 3;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_".split("");
 
-const group = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-const fmtScore = (n: number) => group(String(n));
-const fmtHud = (n: number) => group(String(n).padStart(6, "0"));
-const parseScore = (s: string) => Number(s.replace(/\D/g, "")) || 0;
+const fmtHud = (n: number) =>
+  String(n)
+    .padStart(6, "0")
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const EMPTY_INITIALS = ["_", "_", "_"];
+type SaveStatus = "idle" | "saving" | "error";
 
 export function GameScreen({
   slug,
   name,
-  globalRecord,
-  globalHolder,
-  personalBest,
   engine,
   controls,
 }: {
   slug: string;
   name: string;
-  globalRecord: string;
-  globalHolder: string;
-  personalBest: string;
   /** Motor real del juego; sin él se usa el modo demo. */
   engine?: EngineKey;
   controls: GameControls;
@@ -59,11 +65,14 @@ export function GameScreen({
   const [progress, setProgress] = useState(0);
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(MAX_LIVES);
-  const [best, setBest] = useState(parseScore(personalBest));
+  // Récord global y personal reales; `null` mientras cargan.
+  const [summary, setSummary] = useState<GameSummary | null>(null);
   const [sound, setSound] = useState(true);
-  const [initials, setInitials] = useState(["P", "A", "_"]);
-  const [cursor, setCursor] = useState(2);
+  const [initials, setInitials] = useState(EMPTY_INITIALS);
+  const [cursor, setCursor] = useState(0);
   const [saved, setSaved] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const [saveError, setSaveError] = useState<SubmitError | null>(null);
   const cabinetRef = useRef<HTMLDivElement>(null);
   const [finalScore, setFinalScore] = useState(0);
   // --- Modo motor ---
@@ -86,13 +95,35 @@ export function GameScreen({
     return () => clearTimeout(t);
   }, [engine, state, progress]);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetchGameSummary(slug).then((s) => {
+      if (!cancelled) setSummary(s);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  const myBest = summary?.status === "ok" ? summary.myBest : null;
+
   const endGame = useCallback(
     (final: number) => {
       setFinalScore(final);
       setSaved(false);
-      setState(final > best ? "record" : "over");
+      setSaveStatus("idle");
+      setSaveError(null);
+      // Solo los juegos con motor guardan récords (FR-003) y solo si la puntuación califica (FR-004).
+      if (engine && qualifies(final, summary)) {
+        const last = getLastInitials();
+        setInitials(last ? last.split("") : EMPTY_INITIALS);
+        setCursor(last ? 2 : 0);
+        setState("record");
+      } else {
+        setState("over");
+      }
     },
-    [best],
+    [engine, summary],
   );
 
   const start = useCallback(() => {
@@ -193,12 +224,36 @@ export function GameScreen({
     );
   }, []);
 
-  const saveRecord = useCallback(() => {
-    setBest(finalScore);
+  const initialsComplete = !initials.includes("_");
+
+  const saveRecord = useCallback(async () => {
+    if (saveStatus === "saving" || !initialsComplete) return;
+    const value = initials.join("");
+    setSaveStatus("saving");
+    setSaveError(null);
+    const result = await submitScore({
+      game: slug,
+      initials: value,
+      score: finalScore,
+    });
+    if (!result.ok) {
+      setSaveStatus("error");
+      setSaveError(result.error);
+      return;
+    }
+    setLastInitials(value);
+    // Récord global y personal al día (también si el resumen inicial había fallado).
+    fetchGameSummary(slug).then(setSummary);
     setSaved(true);
-    // TODO: enviar { slug, initials, score } a la API de rankings.
+    setSaveStatus("idle");
     setState("over");
-  }, [finalScore]);
+  }, [saveStatus, initialsComplete, initials, slug, finalScore]);
+
+  const skipSave = useCallback(() => {
+    setSaveStatus("idle");
+    setSaveError(null);
+    setState("over");
+  }, []);
 
   const fullscreen = useCallback(() => {
     const el = cabinetRef.current;
@@ -220,7 +275,7 @@ export function GameScreen({
         togglePause();
       } else if (state === "over" && e.key === "Enter") {
         start();
-      } else if (state === "record") {
+      } else if (state === "record" && saveStatus !== "saving") {
         const cycle = (d: number) =>
           setInitials((arr) =>
             arr.map((ch, i) =>
@@ -248,7 +303,7 @@ export function GameScreen({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [state, cursor, start, togglePause, saveRecord]);
+  }, [state, cursor, start, togglePause, saveRecord, saveStatus]);
 
   const shownScore =
     state === "over" || state === "record" ? finalScore : score;
@@ -258,17 +313,40 @@ export function GameScreen({
     engine ? engineLevel : Math.min(99, 1 + Math.floor(shownScore / 9000)),
   ).padStart(2, "0");
 
+  const record = summary?.status === "ok" ? summary.record : null;
+  const recordScore =
+    summary === null
+      ? "—"
+      : summary.status === "ok"
+        ? record
+          ? fmtScore(record.score)
+          : "Sin récord"
+        : summary.status === "not-accepted"
+          ? "Próximamente"
+          : "—";
+  const recordLine =
+    summary?.status === "ok"
+      ? record
+        ? `Récord global ${fmtScore(record.score)} · ${record.initials}`
+        : "Aún no hay récord: ¡pon el primero!"
+      : summary?.status === "not-accepted"
+        ? "Récords próximamente"
+        : null;
+
   const overlay = (
     <Overlay
       state={state}
       name={name}
       progress={progress}
       finalScore={finalScore}
-      best={best}
+      myBest={myBest}
       saved={saved}
-      globalRecord={globalRecord}
-      globalHolder={globalHolder}
+      recordLine={recordLine}
       initials={initials}
+      initialsComplete={initialsComplete}
+      saveStatus={saveStatus}
+      saveError={saveError}
+      onSkipSave={skipSave}
       cursor={cursor}
       tip={controls.tip}
       won={won}
@@ -425,7 +503,9 @@ export function GameScreen({
         {/* HUD derecho */}
         <div className="hidden flex-col gap-4 lg:flex">
           <HudBox label="TU RÉCORD">
-            <span className="font-mono text-[26px]">{fmtScore(best)}</span>
+            <span className="font-mono text-[26px]">
+              {myBest === null ? "—" : fmtScore(myBest)}
+            </span>
           </HudBox>
           <div
             className="flex flex-col gap-1.5 rounded-md border border-gold bg-ink p-5"
@@ -435,9 +515,11 @@ export function GameScreen({
               RÉCORD GLOBAL
             </span>
             <span className="font-mono text-[26px] text-gold">
-              {globalRecord}
+              {recordScore}
             </span>
-            <span className="text-[13px] text-muted">{globalHolder}</span>
+            {record && (
+              <span className="text-[13px] text-muted">{record.initials}</span>
+            )}
           </div>
           <div className="flex flex-col gap-2 rounded-md border border-line bg-ink p-5 text-[13px] text-muted">
             <span className="font-mono text-[11px] tracking-[1.5px]">
@@ -529,11 +611,14 @@ function Overlay(p: {
   name: string;
   progress: number;
   finalScore: number;
-  best: number;
+  myBest: number | null;
   saved: boolean;
-  globalRecord: string;
-  globalHolder: string;
+  recordLine: string | null;
   initials: string[];
+  initialsComplete: boolean;
+  saveStatus: SaveStatus;
+  saveError: SubmitError | null;
+  onSkipSave: () => void;
   cursor: number;
   slug: string;
   tip: string;
@@ -613,9 +698,11 @@ function Overlay(p: {
           <Blink className="font-pixel text-lg text-gold lg:text-[26px]">
             PRESS START
           </Blink>
-          <span className="font-mono text-xs text-muted lg:text-sm">
-            Récord global {p.globalRecord} · {p.globalHolder}
-          </span>
+          {p.recordLine && (
+            <span className="font-mono text-xs text-muted lg:text-sm">
+              {p.recordLine}
+            </span>
+          )}
         </button>
       );
     case "pause":
@@ -651,7 +738,6 @@ function Overlay(p: {
         </div>
       );
     case "over": {
-      const diff = p.best - p.finalScore;
       return (
         <div className={`${base} gap-5 bg-deep/[.85]`}>
           {p.won ? (
@@ -680,11 +766,13 @@ function Overlay(p: {
             <span className="font-mono text-4xl text-gold lg:text-5xl">
               {fmtScore(p.finalScore)}
             </span>
-            <span className="text-sm text-muted">
-              {p.saved
-                ? "¡Récord guardado!"
-                : `Tu récord: ${fmtScore(p.best)} · te faltaron ${fmtScore(Math.max(0, diff))}`}
-            </span>
+            {(p.saved || p.myBest !== null) && (
+              <span className="text-sm text-muted">
+                {p.saved
+                  ? "¡Récord guardado!"
+                  : `Tu récord: ${fmtScore(p.myBest ?? 0)} · te faltaron ${fmtScore(Math.max(0, (p.myBest ?? 0) - p.finalScore))}`}
+              </span>
+            )}
           </div>
           <div className="mt-2 flex gap-3">
             <button
@@ -757,14 +845,42 @@ function Overlay(p: {
               );
             })}
           </div>
-          <button
-            type="button"
-            onClick={p.onSave}
-            className="h-12 rounded bg-lime px-7 font-bold text-ink"
-            style={{ boxShadow: "0 0 20px rgba(57,255,20,.5)" }}
-          >
-            Guardar récord
-          </button>
+          {p.saveStatus === "error" && p.saveError ? (
+            <>
+              <p role="alert" className="max-w-[360px] text-sm text-danger">
+                {submitErrorText[p.saveError]}
+              </p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={p.onSave}
+                  disabled={!p.initialsComplete}
+                  className="h-12 rounded bg-lime px-7 font-bold text-ink disabled:opacity-40"
+                  style={{ boxShadow: "0 0 20px rgba(57,255,20,.5)" }}
+                >
+                  ↻ Reintentar
+                </button>
+                <button
+                  type="button"
+                  onClick={p.onSkipSave}
+                  className="lm-btn-ghost h-12 rounded px-6 font-semibold"
+                >
+                  Salir sin guardar
+                </button>
+              </div>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={p.onSave}
+              disabled={!p.initialsComplete || p.saveStatus === "saving"}
+              aria-busy={p.saveStatus === "saving"}
+              className="h-12 rounded bg-lime px-7 font-bold text-ink disabled:opacity-40"
+              style={{ boxShadow: "0 0 20px rgba(57,255,20,.5)" }}
+            >
+              {p.saveStatus === "saving" ? "Guardando…" : "Guardar récord"}
+            </button>
+          )}
         </div>
       );
     default:

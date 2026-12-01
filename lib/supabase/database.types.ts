@@ -34,13 +34,94 @@ export type Database = {
   };
   public: {
     Tables: {
-      [_ in never]: never;
+      leaderboard_games: {
+        Row: {
+          max_score: number;
+          score_step: number;
+          slug: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          max_score: number;
+          score_step?: number;
+          slug: string;
+        };
+        Update: {
+          max_score?: number;
+          score_step?: number;
+          slug?: string;
+        };
+        Relationships: [];
+      };
+      scores: {
+        Row: {
+          created_at: string;
+          game_slug: string;
+          id: number;
+          initials: string;
+          player_id: string;
+          score: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          game_slug: string;
+          id?: never;
+          initials: string;
+          player_id: string;
+          score: number;
+        };
+        Update: {
+          created_at?: string;
+          game_slug?: string;
+          id?: never;
+          initials?: string;
+          player_id?: string;
+          score?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "scores_game_slug_fkey";
+            columns: ["game_slug"];
+            isOneToOne: false;
+            referencedRelation: "leaderboard_games";
+            referencedColumns: ["slug"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      get_game_summary: {
+        Args: { p_game: string; p_player: string };
+        Returns: Json;
+      };
+      get_global_records: {
+        Args: { p_period: string; p_player: string };
+        Returns: Json;
+      };
+      get_leaderboard: {
+        Args: {
+          p_game: string;
+          p_limit?: number;
+          p_offset?: number;
+          p_period: string;
+          p_player: string;
+        };
+        Returns: Json;
+      };
+      period_start: { Args: { p_period: string }; Returns: string };
+      submit_score: {
+        Args: {
+          p_game: string;
+          p_initials: string;
+          p_player: string;
+          p_score: number;
+        };
+        Returns: Json;
+      };
     };
     Enums: {
       [_ in never]: never;
