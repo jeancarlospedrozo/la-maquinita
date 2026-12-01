@@ -173,3 +173,26 @@ export function PlayerInitials({
     </span>
   );
 }
+
+/** Cifra de la ficha del juego (dentro de un `<dl>`). */
+export function Stat({
+  value,
+  label,
+  gold,
+}: {
+  value: string;
+  label: string;
+  gold?: boolean;
+}) {
+  return (
+    <div className="flex flex-col-reverse gap-1">
+      <dt className="hidden font-sans text-xs text-muted lg:block">{label}</dt>
+      <dd className={`text-[15px] lg:text-xl ${gold ? "text-gold" : ""}`}>
+        {value}
+        <span className="lg:hidden">
+          {label === "partidas" ? " partidas" : ""}
+        </span>
+      </dd>
+    </div>
+  );
+}

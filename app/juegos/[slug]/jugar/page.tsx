@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { GameScreen } from "@/components/game/GameScreen";
 import { PlaySkeleton } from "@/components/game/PlaySkeleton";
-import { currentPlayer, games, getControls, getGame, top5 } from "@/lib/data";
+import { games, getControls, getGame } from "@/lib/data";
 
 export function generateStaticParams() {
   return games.map((g) => ({ slug: g.slug }));
@@ -34,15 +34,10 @@ async function PlayFromParams({
   const game = getGame(slug);
   if (!game) notFound();
 
-  const holder = top5.find((r) => r.game === game.name)?.name ?? "kaiser_88";
-
   return (
     <GameScreen
       slug={game.slug}
       name={game.name}
-      globalRecord={game.record}
-      globalHolder={game.recordHolder ?? holder}
-      personalBest={game.personalBest ?? currentPlayer.best}
       engine={game.engine}
       controls={getControls(game)}
     />

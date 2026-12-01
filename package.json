@@ -16,7 +16,7 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript > lib/supabase/database.types.ts && prettier --write --log-level warn lib/supabase/database.types.ts",
     "db:link": "sh -c 'set -a; [ -f .env ] && . ./.env; [ -f .env.local ] && . ./.env.local; set +a; supabase link --project-ref \"$SUPABASE_PROJECT_REF\"'",
-    "db:push": "sh -c 'set -a; [ -f .env ] && . ./.env; [ -f .env.local ] && . ./.env.local; set +a; supabase db push --remote=\"$SUPABASE_PROJECT_REF\" --password \"$SUPABASE_DB_PASSWORD\" \"$@\"' --"
+    "db:push": "sh -c 'set -a; [ -f .env ] && . ./.env; [ -f .env.local ] && . ./.env.local; set +a; if [ -n \"$SUPABASE_DB_URL\" ]; then supabase db push --remote=\"$SUPABASE_DB_URL\" \"$@\"; else supabase db push --remote=\"$SUPABASE_PROJECT_REF\" --password \"$SUPABASE_DB_PASSWORD\" \"$@\"; fi' --"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -13,6 +13,7 @@ export type Game = {
   slug: string;
   name: string;
   category: Category;
+  /** Récord de catálogo (ejemplo). TODO: el récord real de los juegos con motor está en Supabase. */
   record: string;
   badge?: Badge;
   difficulty: Difficulty;
@@ -29,21 +30,8 @@ export type Game = {
   description: string;
   /** Motor real del juego. Sin él, la pantalla de juego usa el modo demo. */
   engine?: "ladrillazo";
-  /** Récord personal de este juego. Por defecto, `currentPlayer.best`. */
-  personalBest?: string;
-  /** Quién tiene el récord global. Por defecto se busca en `top5`. */
-  recordHolder?: string;
   /** Textos de controles. Por defecto, `defaultControls`. */
   controls?: GameControls;
-  /** Clasificación de la ficha del juego. Por defecto, `gameLeaderboard`. */
-  leaderboard?: LeaderboardRow[];
-};
-
-export type LeaderboardRow = {
-  name: string;
-  score: string;
-  me?: boolean;
-  pos?: number;
 };
 
 export type GameControls = {
@@ -173,10 +161,8 @@ export const games: Game[] = [
     slug: "ladrillazo",
     name: "Ladrillazo",
     category: "Clásicos",
-    // TODO: récord, récord personal y clasificación vendrán de la API de rankings.
+    // TODO: `record` es dato de catálogo de ejemplo; el récord real está en Supabase (lib/leaderboard.ts).
     record: "1.380",
-    recordHolder: "luzbel.exe",
-    personalBest: "640",
     engine: "ladrillazo",
     badge: REC,
     difficulty: "Media",
@@ -205,16 +191,6 @@ export const games: Game[] = [
       tip: "Consejo: el borde de la paleta desvía más la pelota.",
       pad: { vertical: false, b: false },
     },
-    leaderboard: [
-      { name: "luzbel.exe", score: "1.380" },
-      { name: "nia.pix", score: "1.290" },
-      { name: "vector_v", score: "1.170" },
-      { name: "tuki", score: "1.050" },
-      { name: "raydo", score: "960" },
-      { name: "pixel_pao (tú)", score: "640", me: true, pos: 38 },
-      { name: "quark", score: "610" },
-      { name: "m0nch1", score: "580" },
-    ],
   },
   {
     slug: "rana-turbo",
@@ -393,6 +369,12 @@ export const playerOptions: Players[] = [
 ];
 export const durations: Duration[] = ["< 3 min", "3–10 min", "> 10 min"];
 
+/**
+ * Juegos que guardan puntuaciones reales: los que tienen motor. Debe coincidir con la tabla
+ * `leaderboard_games` de Supabase (supabase/migrations/*_leaderboard.sql).
+ */
+export const acceptsScores = (game: Game) => game.engine !== undefined;
+
 /** Color de la posición en rankings: oro, cian, rosa; resto apagado. */
 export function positionColor(index: number) {
   return ["#FFD60A", "#00E5FF", "#FF2E88"][index] ?? "#A59FC7";
@@ -407,10 +389,10 @@ export type RankRow = {
   name: string;
   game: string;
   score: string;
-  level?: number;
-  date?: string;
 };
 
+// TODO: sustituir por get_global_records (lib/leaderboard.ts) cuando el catálogo pase al backend.
+// Hasta entonces, el "Top 5" de la portada es contenido de ejemplo.
 export const top5: RankRow[] = [
   {
     initials: "KAI",
@@ -429,118 +411,11 @@ export const top5: RankRow[] = [
   },
 ];
 
-export const podium = [
-  {
-    pos: 2,
-    initials: "LUZ",
-    name: "luzbel.exe",
-    game: "Robo Rumba",
-    score: "742.110",
-    short: "742K",
-    color: "#00E5FF",
-    glow: "rgba(0,229,255,.35)",
-  },
-  {
-    pos: 1,
-    initials: "KAI",
-    name: "kaiser_88",
-    game: "Cometa Loca",
-    score: "1.284.550",
-    short: "1,28M",
-    color: "#FFD60A",
-    glow: "rgba(255,214,10,.35)",
-  },
-  {
-    pos: 3,
-    initials: "MOX",
-    name: "moxie",
-    game: "Bloques Bravos",
-    score: "456.900",
-    short: "457K",
-    color: "#FF2E88",
-    glow: "rgba(255,46,136,.35)",
-  },
-];
-
-export const rankingTable: RankRow[] = [
-  {
-    initials: "ZEP",
-    name: "zeppo_77",
-    game: "Puño Neón",
-    score: "312.000",
-    level: 42,
-    date: "08 nov",
-  },
-  {
-    initials: "NIA",
-    name: "nia.pix",
-    game: "Galaxia Chicle",
-    score: "204.880",
-    level: 38,
-    date: "08 nov",
-  },
-  {
-    initials: "VEC",
-    name: "vector_v",
-    game: "Cometa Loca",
-    score: "198.420",
-    level: 51,
-    date: "07 nov",
-  },
-  {
-    initials: "TUK",
-    name: "tuki",
-    game: "Salto Pixel",
-    score: "98.420",
-    level: 27,
-    date: "07 nov",
-  },
-  {
-    initials: "RAY",
-    name: "raydo",
-    game: "Fantasmín",
-    score: "133.400",
-    level: 33,
-    date: "06 nov",
-  },
-  {
-    initials: "QRK",
-    name: "quark",
-    game: "Turbo Taco",
-    score: "02:14.37",
-    level: 19,
-    date: "06 nov",
-  },
-  {
-    initials: "MON",
-    name: "m0nch1",
-    game: "Mina Mágica",
-    score: "77.150",
-    level: 22,
-    date: "05 nov",
-  },
-];
-
+// TODO: el jugador llegará con las cuentas; por ahora solo lo usa la navegación.
 export const currentPlayer = {
   handle: "pixel_pao",
   coins: "2.450",
-  position: 142,
-  delta: 18,
-  game: "Cometa Loca",
-  score: "84.120",
-  best: "84.120",
 };
-
-export const gameLeaderboard: LeaderboardRow[] = [
-  { name: "kaiser_88", score: "1.284.550" },
-  { name: "nia.pix", score: "1.102.300" },
-  { name: "vector_v", score: "988.420" },
-  { name: "tuki", score: "871.010" },
-  { name: "raydo", score: "799.640" },
-  { name: "pixel_pao (tú)", score: "84.120", me: true, pos: 212 },
-  { name: "quark", score: "80.990" },
-  { name: "m0nch1", score: "79.300" },
-];
 
 export const achievements = [
   {

@@ -38,14 +38,16 @@ A project hook (`.claude/settings.json` → `.claude/hooks/format-and-lint.mjs`)
 
 ## Architecture
 
-- `lib/data.ts` holds all mock content (games, categories, rankings, tournament, current player) plus small helpers (`getGame`, `positionColor`, `pad2`). It stands in for a future API. `TODO` comments mark where real fetching or saving should go.
-- `lib/supabase/` is the only place that creates Supabase clients (see [Supabase](#supabase)). Screens still read `lib/data.ts`.
+- `lib/data.ts` holds the mock catalog content (games, categories, home "Top 5", tournament, nav player) plus small helpers (`getGame`, `acceptsScores`, `positionColor`, `pad2`). It stands in for a future API. `TODO` comments mark where real fetching or saving should go. It no longer holds leaderboards: `Game.record` and `top5` are still sample catalog data.
+- `lib/leaderboard.ts` is the only way UI code reads or saves scores (contract: `specs/004-game-leaderboard/contracts/leaderboard-seam.md`). It runs in the browser only (call it from effects and handlers), never rejects, and returns `unavailable` / `not-accepted` states that every leaderboard renders. Leaderboards are read client-side, so pages stay prerendered. Only games with `engine` accept scores (`acceptsScores`); the rest show "próximamente".
+- `lib/player.ts` keeps the anonymous player identity in `localStorage`: `lm-player` (UUID that marks "tú" and is sent with every save) and `lm-initials` (last initials, prefilled on the record screen). There are no accounts yet.
+- `lib/supabase/` is the only place that creates Supabase clients (see [Supabase](#supabase)).
 - `lib/useFavorites.ts` is a `localStorage`-backed favorites store shared through `useSyncExternalStore`.
 - `components/SiteShell.tsx` wraps every portal page with the desktop nav, mobile top bar, footer, and the fixed mobile tab bar. The play screen (`/juegos/[slug]/jugar`) deliberately renders without it ("modo foco").
 - `components/ui.tsx` holds server-safe shared primitives (`GameCard`, `Placeholder`, `BadgeTag`, `Blink`, `SegmentedTabs`, …). Interactive pieces live in `"use client"` files grouped per screen: `components/catalog`, `detail`, `game`, `rankings`.
-- `components/game/GameScreen.tsx` is a state machine: `loading → start → playing ⇄ pause → over | record` (plus `error` when a real engine's assets fail to load). Games with `engine` set in `lib/data.ts` mount a real engine in the canvas area; every other game keeps the demo mode, which simulates score and lives so every state can be reached.
+- `components/game/GameScreen.tsx` is a state machine: `loading → start → playing ⇄ pause → over | record` (plus `error` when a real engine's assets fail to load). Games with `engine` set in `lib/data.ts` mount a real engine in the canvas area; every other game keeps the demo mode, which simulates score and lives. Only engine games reach `record`, and only when the score qualifies (beats this browser's best or enters the all-time top 10); saving shows its own saving/error/retry states.
 - Real engines live in `lib/games/<slug>/`: framework-free TypeScript with no import-time side effects, created inside an effect and released with `destroy()` on unmount. They are registered in `components/game/engines.ts` (`next/dynamic` with `ssr: false`), follow the contract in `specs/002-arkanoid-integration/contracts/engine.md`, and load their assets from `public/games/<slug>/`. The engine draws no text: notices and end screens are portal overlays. Ladrillazo is the first one (ported from `references/arkanoid/`, which stays untouched and is ignored by ESLint and Prettier).
-- Per-game copy for controls, the loading tip, the touch pad, the personal best, the record holder and the detail-page leaderboard comes from optional `Game` fields (`controls`, `personalBest`, `recordHolder`, `leaderboard`), with the shared defaults as fallback. The detail page's controls panel is limited to 3 rows (checked in development): its height drives the detail grid's column widths through the 16:9 trailer, and more rows push the page past 1440 px.
+- Per-game copy for controls, the loading tip and the touch pad comes from the optional `Game.controls` field, with `defaultControls` as fallback. The record, personal best and leaderboards come from `lib/leaderboard.ts`. The detail page's controls panel is limited to 3 rows (checked in development): its height drives the detail grid's column widths through the 16:9 trailer, and more rows push the page past 1440 px.
 - The detail page title fits its column without breaking words: `lib/titleFit.ts` computes the longest word's width from exact Silkscreen glyph advances, and the title sits in a `@container` whose font size is `min(56px, 100cqi / width)`.
 
 ## Styling
@@ -58,7 +60,13 @@ A project hook (`.claude/settings.json` → `.claude/hooks/format-and-lint.mjs`)
 
 ## Supabase
 
-The portal is connected to a Supabase project, but no screen reads from it yet: `lib/data.ts` is still the source for all content. Spec: `specs/001-supabase-integration/`.
+The portal is connected to a Supabase project. Leaderboards (scores) live there and are reached only through `lib/leaderboard.ts`; everything else still comes from `lib/data.ts`. Specs: `specs/001-supabase-integration/`, `specs/004-game-leaderboard/`.
+
+### Scores access model
+
+- `leaderboard_games` lists the games that accept scores (`max_score`, `score_step`); it must match the games with `engine` in `lib/data.ts`. Public `select` policy.
+- `scores` has RLS enabled and **no policies**: `anon` cannot read or write it directly, so `player_id` is never exposed. All access goes through `SECURITY DEFINER` functions with `search_path = ''`: `submit_score` (validates initials, blocklist, score range/step, rate limit), `get_leaderboard`, `get_game_summary`, `get_global_records`. Errors are raised as codes (`invalid_score`, `rate_limited`, …) that the seam maps to Spanish text.
+- To enable scores for a new engine game, add its row to `leaderboard_games` in a new migration.
 
 ### Entry points (`lib/supabase/`)
 
@@ -79,6 +87,7 @@ Copy `.env.template` to `.env.local` (git-ignored). A plain `.env` is still read
 
 - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are public and inlined into the browser bundle. Use only the publishable key (`sb_publishable_…`); a `sb_secret_…` value is rejected as invalid.
 - `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD` are used only by the CLI scripts.
+- `SUPABASE_DB_URL` (optional, CLI only): session pooler URL. When set, `db:push` uses it instead of ref + password. Needed on networks without IPv6 (e.g. WSL), where the direct database host is unreachable.
 - No secret or service-role key is configured. If one is ever needed, read it only inside `lib/supabase/server.ts` and never give it the `NEXT_PUBLIC_` prefix.
 - The hosting environment needs the two `NEXT_PUBLIC_*` variables set at build time.
 

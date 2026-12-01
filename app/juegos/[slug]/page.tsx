@@ -5,18 +5,12 @@ import { notFound } from "next/navigation";
 import {
   FavShareButtons,
   GameLeaderboard,
+  PersonalBest,
 } from "@/components/detail/DetailClient";
 import { DetailSkeleton } from "@/components/detail/DetailSkeleton";
 import { SiteShell } from "@/components/SiteShell";
-import { BadgeTag, Chip, Placeholder } from "@/components/ui";
-import {
-  achievements,
-  currentPlayer,
-  gameLeaderboard,
-  games,
-  getControls,
-  getGame,
-} from "@/lib/data";
+import { BadgeTag, Chip, Placeholder, Stat } from "@/components/ui";
+import { achievements, games, getControls, getGame } from "@/lib/data";
 import { titleEm } from "@/lib/titleFit";
 
 export function generateStaticParams() {
@@ -50,7 +44,6 @@ async function GameDetail({
   const game = getGame(slug);
   if (!game) notFound();
   const controls = getControls(game);
-  const leaderboard = game.leaderboard ?? gameLeaderboard;
 
   const similar = [
     ...games.filter(
@@ -118,11 +111,7 @@ async function GameDetail({
           <dl className="flex gap-6 font-mono lg:gap-8">
             <Stat value={`★ ${game.rating}`} label={`${game.votes} votos`} />
             <Stat value={game.plays} label="partidas" />
-            <Stat
-              value={game.personalBest ?? currentPlayer.best}
-              label="tu mejor"
-              gold
-            />
+            <PersonalBest slug={game.slug} />
           </dl>
           <Link
             href={`/juegos/${game.slug}/jugar`}
@@ -162,7 +151,7 @@ async function GameDetail({
           </div>
 
           <div className="lg:hidden">
-            <GameLeaderboard short rows={leaderboard} />
+            <GameLeaderboard short slug={game.slug} />
           </div>
         </div>
       </div>
@@ -216,7 +205,7 @@ async function GameDetail({
           </div>
         </div>
         <div className="self-start rounded-md border border-line bg-panel p-6">
-          <GameLeaderboard rows={leaderboard} />
+          <GameLeaderboard slug={game.slug} />
         </div>
       </div>
 
@@ -249,28 +238,6 @@ async function GameDetail({
         </div>
       </section>
     </>
-  );
-}
-
-function Stat({
-  value,
-  label,
-  gold,
-}: {
-  value: string;
-  label: string;
-  gold?: boolean;
-}) {
-  return (
-    <div className="flex flex-col-reverse gap-1">
-      <dt className="hidden font-sans text-xs text-muted lg:block">{label}</dt>
-      <dd className={`text-[15px] lg:text-xl ${gold ? "text-gold" : ""}`}>
-        {value}
-        <span className="lg:hidden">
-          {label === "partidas" ? " partidas" : ""}
-        </span>
-      </dd>
-    </div>
   );
 }
 
