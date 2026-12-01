@@ -130,10 +130,10 @@ Amigos notice.
 ## Phase 7: Polish & cross-cutting
 
 - [x] T036 [P] Add `TODO` markers in `lib/data.ts` on `Game.record` and `top5` noting they remain sample data until the catalog moves to the backend (research R7)
-- [X] T037 [P] Update `CLAUDE.md`: in Architecture, document `lib/leaderboard.ts` (the only score access), `lib/player.ts` (`lm-player`, `lm-initials`), that leaderboards are read client-side, and that `Game` no longer has `leaderboard`/`personalBest`/`recordHolder`; in Supabase, replace "no screen reads from it yet" with the leaderboard exception and note the `scores` access model (RLS, no policies, `SECURITY DEFINER` functions)
-- [X] T038 Search the repo for leftover sample names on detail, play and Rankings code paths (`kaiser_88`, `luzbel.exe`, `pixel_pao`) and for imports of deleted exports; fix any hit
-- [X] T039 Run the gates: `npm run lint`, `npx tsc --noEmit`, `npm run format:check`, `npm run build` (with `.env.local`) — all must pass
-- [X] T040 Validate Scenarios 7–9 of `specs/004-game-leaderboard/quickstart.md` (build without the `NEXT_PUBLIC_SUPABASE_*` vars, storage blocked, seed matches `engine` games)
+- [x] T037 [P] Update `CLAUDE.md`: in Architecture, document `lib/leaderboard.ts` (the only score access), `lib/player.ts` (`lm-player`, `lm-initials`), that leaderboards are read client-side, and that `Game` no longer has `leaderboard`/`personalBest`/`recordHolder`; in Supabase, replace "no screen reads from it yet" with the leaderboard exception and note the `scores` access model (RLS, no policies, `SECURITY DEFINER` functions)
+- [x] T038 Search the repo for leftover sample names on detail, play and Rankings code paths (`kaiser_88`, `luzbel.exe`, `pixel_pao`) and for imports of deleted exports; fix any hit
+- [x] T039 Run the gates: `npm run lint`, `npx tsc --noEmit`, `npm run format:check`, `npm run build` (with `.env.local`) — all must pass
+- [x] T040 Validate Scenarios 7–9 of `specs/004-game-leaderboard/quickstart.md` (build without the `NEXT_PUBLIC_SUPABASE_*` vars, storage blocked, seed matches `engine` games)
 - [ ] T041 After PR review only: `npm run db:push -- --dry-run`, then `npm run db:push` to apply the migration to the remote project, and confirm with `npm run db:check`
 
 ---

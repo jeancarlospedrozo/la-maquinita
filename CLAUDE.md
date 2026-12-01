@@ -87,6 +87,7 @@ Copy `.env.template` to `.env.local` (git-ignored). A plain `.env` is still read
 
 - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are public and inlined into the browser bundle. Use only the publishable key (`sb_publishable_…`); a `sb_secret_…` value is rejected as invalid.
 - `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD` are used only by the CLI scripts.
+- `SUPABASE_DB_URL` (optional, CLI only): session pooler URL. When set, `db:push` uses it instead of ref + password. Needed on networks without IPv6 (e.g. WSL), where the direct database host is unreachable.
 - No secret or service-role key is configured. If one is ever needed, read it only inside `lib/supabase/server.ts` and never give it the `NEXT_PUBLIC_` prefix.
 - The hosting environment needs the two `NEXT_PUBLIC_*` variables set at build time.
 
