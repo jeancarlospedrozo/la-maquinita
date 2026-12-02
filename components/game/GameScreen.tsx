@@ -587,7 +587,7 @@ export function GameScreen({
           onA={
             state === "start"
               ? start
-              : state === "playing"
+              : state === "playing" && def.touch.a !== "hold"
                 ? () => engineRef.current?.press("a")
                 : undefined
           }
@@ -958,7 +958,7 @@ function TouchControls({
   buttons: PadButtons;
   aLabel: string;
   onA?: () => void;
-  /** Solo con motor: botones de pulsación (salvo A). */
+  /** Solo con motor: botones de pulsación (A solo si se mantiene; si no, usa `onA`). */
   onPress?: (input: EngineInput) => void;
   /** Solo con motor: botones mantenidos. */
   onHold?: (input: EngineInput, down: boolean) => void;
@@ -1056,7 +1056,8 @@ function TouchControls({
           type="button"
           aria-label={aLabel}
           onClick={onA}
-          className="mb-6 grid size-[72px] place-items-center rounded-full bg-pink font-pixel text-2xl text-ink active:translate-y-[3px]"
+          {...(buttons.a === "hold" ? wire("a") : {})}
+          className={`mb-6 grid size-[72px] place-items-center rounded-full bg-pink font-pixel text-2xl text-ink active:translate-y-[3px]${buttons.a === "hold" && onHold ? "touch-none select-none" : ""}`}
           style={{
             boxShadow:
               "0 0 22px rgba(255,46,136,.6),inset 0 -5px 0 rgba(0,0,0,.3)",

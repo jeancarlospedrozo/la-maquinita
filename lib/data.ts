@@ -208,6 +208,38 @@ export const games: Game[] = [
     },
   },
   {
+    slug: "la-culebrita",
+    name: "La Culebrita",
+    category: "Clásicos",
+    // TODO: `record` es dato de catálogo de ejemplo; el récord real está en Supabase (lib/leaderboard.ts).
+    record: "4.820",
+    engine: "la-culebrita",
+    badge: NEW,
+    difficulty: "Media",
+    players: "1 jugador",
+    duration: "3–10 min",
+    rating: 4.5,
+    votes: "214",
+    plays: "8K",
+    popularity: 74,
+    releasedAt: "2026-12-02",
+    tagline: "Come, crece y no te muerdas la cola.",
+    taglineShort: "Come y crece.",
+    description:
+      "Una culebrita de neón con hambre de sobra. Cada fruta la alarga y, cada 10, sube el nivel y corre más; entonces aparece una fruta dorada que solo dura 5 segundos. Si chocas con la pared o con tu cola, se acabó; si llenas todo el tablero, ganas.",
+    controls: {
+      desktop: [
+        { keys: ["←", "↑", "↓", "→"], label: "Girar (o W A S D)" },
+        { keys: ["ESPACIO"], label: "Acelerar (mantener)" },
+        { keys: ["P"], label: "Pausa" },
+      ],
+      hud: ["← ↑ ↓ → · WASD girar", "ESPACIO acelerar", "P pausa"],
+      touch: "Táctil: cruceta para girar, mantén A para acelerar.",
+      tip: "Consejo: la fruta dorada dura 5 segundos; no te la juegues contra la pared.",
+      pad: { vertical: true, b: false },
+    },
+  },
+  {
     slug: "rana-turbo",
     name: "Rana Turbo",
     category: "Clásicos",

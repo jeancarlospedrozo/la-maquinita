@@ -1,9 +1,9 @@
 // Contrato común de los motores de juego ↔ pantalla de juego.
-// Contrato: specs/005-bloques-bravos-integration/contracts/engine.md (sustituye al de 002).
+// Contrato: specs/006-la-culebrita-integration/contracts/engine.md (v2.1, sustituye al de 005).
 // Solo tipos: sin imports ni efectos al importar.
 
 /** Motores reales registrados en components/game/engines.ts. */
-export type EngineKey = "ladrillazo" | "bloques-bravos";
+export type EngineKey = "ladrillazo" | "bloques-bravos" | "la-culebrita";
 
 /** Entradas con nombre que envía la cruceta táctil. */
 export type EngineInput = "left" | "right" | "up" | "down" | "a" | "b";
