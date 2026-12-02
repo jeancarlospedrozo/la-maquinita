@@ -58,7 +58,7 @@ Ladrillazo (US5) before the new game is built. Then one phase per user story.
 
 **Independent Test**: quickstart Scenario 8.5 and 8.6.
 
-- [ ] T011 [US5] Run `specs/002-arkanoid-integration/quickstart.md` scenarios 1–4 and `specs/004-game-leaderboard/quickstart.md` on `/juegos/ladrillazo/jugar` at 1440 px and 390 px: 4:3 screen on mobile, ◀ ▶ + A only, hearts + NIVEL, "PULSA ESPACIO…" and "NIVEL N COMPLETADO" notices, ♪ Sonido mutes, "¡VICTORIA!" unchanged; then `/juegos/cometa-loca/jugar` (demo): 3:4 placeholder, simulated score/lives, ▲ ▼ and B shown, Sonido shown. Fix any regression in `components/game/GameScreen.tsx` or `lib/games/ladrillazo/engine.ts` before continuing
+- [X] T011 [US5] Run `specs/002-arkanoid-integration/quickstart.md` scenarios 1–4 and `specs/004-game-leaderboard/quickstart.md` on `/juegos/ladrillazo/jugar` at 1440 px and 390 px: 4:3 screen on mobile, ◀ ▶ + A only, hearts + NIVEL, "PULSA ESPACIO…" and "NIVEL N COMPLETADO" notices, ♪ Sonido mutes, "¡VICTORIA!" unchanged; then `/juegos/cometa-loca/jugar` (demo): 3:4 placeholder, simulated score/lives, ▲ ▼ and B shown, Sonido shown. Fix any regression in `components/game/GameScreen.tsx` or `lib/games/ladrillazo/engine.ts` before continuing
 
 **Checkpoint**: Safe to add the second engine.
 
@@ -78,7 +78,7 @@ Ladrillazo (US5) before the new game is built. Then one phase per user story.
 - [X] T017 [P] [US1] Create `components/game/BloquesBravosCanvas.tsx` following `components/game/LadrillazoCanvas.tsx` (refs for events/onHandle, engine created once in an effect with `[]`, cleanup `destroy()` + `onHandle(null)`): `<canvas width={450} height={600} aria-label="Juego Bloques Bravos" className="block size-full bg-black object-contain" />` (no `pixelated`)
 - [X] T018 [US1] Register the engine: add `"bloques-bravos"` to `EngineKey` in `lib/games/engine.ts` and the entry in `components/game/engines.ts`: `{ Canvas: dynamic(() => import("./BloquesBravosCanvas"), { ssr: false }), mobileAspect: "3/4", stats: ["lines", "level"], sound: false, touch: { left: "hold", right: "hold", up: "press", down: "hold", a: "press" }, aLabel: "A · caída instantánea" }` (no `credit`, no `Notice`)
 - [X] T019 [US1] Upgrade the `bloques-bravos` entry in `lib/data.ts` (research R11): add `engine: "bloques-bravos"`; keep slug, name, category Puzzle, tagline and visuals; keep `record: "456.900"` (and leave the home `top5` row "Bloques Bravos 456.900" in `lib/data.ts` unchanged: both ≤ 999.999, step 1, FR-018) with the comment `// TODO: \`record\` es dato de catálogo de ejemplo; el récord real está en Supabase (lib/leaderboard.ts).`; set `description`to "Ocho piezas caen sin parar, y una es la tuerca: un anillo con un hueco que no se rellena. Completa líneas para limpiarlas; cada 10 líneas sube el nivel y todo cae más rápido."; add`controls`: `desktop` `[{ keys: ["←", "→", "↓"], label: "Mover · bajar rápido" }, { keys: ["↑", "X", "P"], label: "Rotar · Pausa" }, { keys: ["ESPACIO"], label: "Caída instantánea" }]`(rows adjusted during implementation: with`["ESPACIO", "P"]` the key column widened and the labels wrapped to 3 lines, pushing the detail page 26 px past 1440 px, FR-017)`, `hud` `["← → mover · ↓ bajar", "↑ X rotar", "ESPACIO caer · P pausa"]`, `touch`"Táctil: ◀ ▶ mover, ▲ rotar, ▼ bajar, A caída instantánea.",`tip`"Consejo: el hueco de la tuerca no se rellena; colócala donde no tape una línea.",`pad` `{ vertical: true, b: false }`
-- [ ] T020 [US1] Run quickstart Scenario 1 at 1440 px (`npm run dev`), timing detail page → first falling piece (< 10 s, SC-001); compare scoring, rotation kicks, level speed and game over with `references/tetris/` opened side by side (`python3 -m http.server` inside `references/tetris/`); fix differences in `lib/games/bloques-bravos/`
+- [X] T020 [US1] Run quickstart Scenario 1 at 1440 px (`npm run dev`), timing detail page → first falling piece (< 10 s, SC-001); compare scoring, rotation kicks, level speed and game over with `references/tetris/` opened side by side (`python3 -m http.server` inside `references/tetris/`); fix differences in `lib/games/bloques-bravos/`
 
 **Checkpoint**: MVP — Bloques Bravos plays with the keyboard; scores already go through the existing record flow (saving needs US3).
 
@@ -91,7 +91,7 @@ Ladrillazo (US5) before the new game is built. Then one phase per user story.
 **Independent Test**: quickstart Scenario 2.
 
 - [X] T021 [US2] In `components/game/GameScreen.tsx`, check that the HUD shows `999.999` (6 digits with dot, `fmtHud`) without overflow in the desktop "PUNTUACIÓN" box and the mobile row next to `LN 000` and `LV 00`; adjust sizes only if it overflows (session reset by stats was done in T008)
-- [ ] T022 [US2] Run quickstart Scenario 2 and spec US2 scenarios 1–7 at 1440 px and 390 px: LÍNEAS/NIVEL update at once, no VIDAS, no ♪ button anywhere, pause/resume 10× with no fall during pause, tab switch pauses, fullscreen keeps board + next piece undistorted (desktop 4:3 and mobile 3:4 width formulas), Reiniciar → 000.000 / 000 / 01; detail page controls panel shows the 3 rows and the page stays ≤ 1440 px
+- [X] T022 [US2] Run quickstart Scenario 2 and spec US2 scenarios 1–7 at 1440 px and 390 px: LÍNEAS/NIVEL update at once, no VIDAS, no ♪ button anywhere, pause/resume 10× with no fall during pause, tab switch pauses, fullscreen keeps board + next piece undistorted (desktop 4:3 and mobile 3:4 width formulas), Reiniciar → 000.000 / 000 / 01; detail page controls panel shows the 3 rows and the page stays ≤ 1440 px
 
 ---
 
@@ -103,7 +103,7 @@ Ladrillazo (US5) before the new game is built. Then one phase per user story.
 
 - [X] T023 [US3] Run `npx supabase migration new bloques_bravos_leaderboard` and put only this in the new `supabase/migrations/<timestamp>_bloques_bravos_leaderboard.sql`: a Spanish comment with the cap reasoning ("Bloques Bravos: juego sin fin; tope de marcador 999.999 (≈ 310 líneas solo con tetris, puntuación ≈ 10·N² + 90·N). El motor nunca supera el tope. Paso 1 porque la bajada suave suma de 1 en 1.") and `insert into public.leaderboard_games (slug, max_score, score_step) values ('bloques-bravos', 999999, 1);`. Do not edit the existing migration, `scores`, the RPC functions or `lib/leaderboard.ts`
 - [X] T024 [US3] With Docker running: `npm run db:start` (if stopped), `npm run db:reset`, `npm run db:types`; keep the regenerated `lib/supabase/database.types.ts` in the change even if unchanged; verify `select slug, max_score, score_step from public.leaderboard_games` returns `ladrillazo 1500 10` and `bloques-bravos 999999 1`
-- [ ] T025 [US3] Point `.env.local` to the local stack and run quickstart Scenarios 3, 4 and 5 (initials flow, save/error/retry, `submit_score` with 1000000 and −1 rejected, 999999 accepted, detail page / play screen / Rankings "Por juego" and "Global"); restore the remote values in `.env.local` afterwards
+- [X] T025 [US3] Point `.env.local` to the local stack and run quickstart Scenarios 3, 4 and 5 (initials flow, save/error/retry, `submit_score` with 1000000 and −1 rejected, 999999 accepted, detail page / play screen / Rankings "Por juego" and "Global"); restore the remote values in `.env.local` afterwards
 
 ---
 
@@ -114,16 +114,16 @@ Ladrillazo (US5) before the new game is built. Then one phase per user story.
 **Independent Test**: quickstart Scenario 6.
 
 - [X] T026 [US4] Implement `hold(input, down)` in `lib/games/bloques-bravos/engine.ts` (research R9): `left`/`right` move once on press, then repeat every 50 ms after a 170 ms delay; `down` soft-drops once on press, then every 50 ms (each step +1); timers advance with the game-loop `dt` (frozen while paused), only while `playing`; release, window `blur`, `pause()` and `restart()` clear every hold; `up`, `a`, `b` ignored by `hold`
-- [ ] T027 [US4] Run quickstart Scenario 6 with touch emulation at 390×844: 3:4 screen, board + next piece + pad visible without page scroll, pad shows ◀ ▶ ▲ ▼ A and no B, holds repeat and stop on release or slide-off, ▲ rotates once, A hard-drops, A on "PRESS START" starts; detail page touch sentence correct
+- [X] T027 [US4] Run quickstart Scenario 6 with touch emulation at 390×844: 3:4 screen, board + next piece + pad visible without page scroll, pad shows ◀ ▶ ▲ ▼ A and no B, holds repeat and stop on release or slide-off, ▲ rotates once, A hard-drops, A on "PRESS START" starts; detail page touch sentence correct
 
 ---
 
 ## Phase 8: Polish & cross-cutting
 
 - [X] T028 [P] Update `CLAUDE.md` → Architecture: real engines follow `specs/005-bloques-bravos-integration/contracts/engine.md` (contract v2: shared types in `lib/games/engine.ts`, `press`/`hold` inputs, registry fields `mobileAspect`, `stats`, `sound`, `touch`, `aLabel`, `Notice`); mention Bloques Bravos (ported from `references/tetris/`, drawn blocks, no assets, score capped at 999.999) next to Ladrillazo; keep the `/add-game` pointer
-- [ ] T029 Run quickstart Scenarios 7 and 8 (blur, Salir with no surviving loop/listener, resize/rotate, CPU throttling, instant navigation with `npm run build && npx next start`, title fit at 390/1440, language check, backend off)
+- [X] T029 Run quickstart Scenarios 7 and 8 (blur, Salir with no surviving loop/listener, resize/rotate, CPU throttling, instant navigation with `npm run build && npx next start`, title fit at 390/1440, language check, backend off)
 - [X] T030 Run the quality gates `npm run lint && npx tsc --noEmit && npm run format:check && npm run build`; all pass and the build prerenders `/juegos/bloques-bravos` and `/juegos/bloques-bravos/jugar`
-- [ ] T031 Leave the release step for after PR review (do not run now): `npm run db:push -- --dry-run` must list only `<timestamp>_bloques_bravos_leaderboard`, then `npm run db:push`
+- [X] T031 Leave the release step for after PR review (do not run now): `npm run db:push -- --dry-run` must list only `<timestamp>_bloques_bravos_leaderboard`, then `npm run db:push`
 
 ---
 
