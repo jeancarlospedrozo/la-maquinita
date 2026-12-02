@@ -16,7 +16,7 @@ import LadrillazoNotice from "./LadrillazoNotice";
  * Motores reales disponibles para la pantalla de juego. Cada uno se carga solo en el navegador y
  * solo en la pantalla de su juego, y declara la forma de su pantalla, sus marcadores, si tiene
  * sonido, su cruceta táctil y sus avisos.
- * Contrato: specs/005-bloques-bravos-integration/contracts/engine.md
+ * Contrato: specs/006-la-culebrita-integration/contracts/engine.md
  */
 
 export type { EngineKey };
@@ -74,5 +74,19 @@ export const engines: Record<EngineKey, EngineDef> = {
       a: "press",
     },
     aLabel: "A · caída instantánea",
+  },
+  "la-culebrita": {
+    Canvas: dynamic(() => import("./LaCulebritaCanvas"), { ssr: false }),
+    mobileAspect: "4/3",
+    stats: ["level"],
+    sound: false,
+    touch: {
+      up: "press",
+      down: "press",
+      left: "press",
+      right: "press",
+      a: "hold",
+    },
+    aLabel: "A · acelerar",
   },
 };
