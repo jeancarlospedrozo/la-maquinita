@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import { Blink } from "@/components/ui";
@@ -23,17 +24,20 @@ import { getLastInitials, setLastInitials } from "@/lib/player";
 import type {
   EngineEvents,
   EngineHandle,
+  EngineInput,
   EnginePhase,
-} from "@/lib/games/ladrillazo";
-import { engines, type EngineKey } from "./engines";
+  EngineStats,
+} from "@/lib/games/engine";
+import { engines, type EngineDef, type EngineKey } from "./engines";
 
 /**
  * Pantalla de juego (modo foco). Gestiona los estados del diseño:
  * carga → inicio → jugando ⇄ pausa → game over | nuevo récord.
  *
  * Con `engine`, el área de juego monta el motor real (ver ./engines.ts) y la
- * pantalla refleja sus puntos, vidas, nivel y fase. Sin él, un modo demo simula
- * la partida para poder recorrer todos los estados.
+ * pantalla refleja los marcadores que declara (puntos y vidas, líneas o nivel),
+ * su fase, la forma de su pantalla y su cruceta. Sin él, un modo demo simula la
+ * partida para poder recorrer todos los estados.
  */
 
 type State =
@@ -48,6 +52,28 @@ const fmtHud = (n: number) =>
     .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 const EMPTY_INITIALS = ["_", "_", "_"];
 type SaveStatus = "idle" | "saving" | "error";
+type StatKey = EngineDef["stats"][number];
+type PadButtons = EngineDef["touch"];
+
+/** Marcadores del modo demo (y por defecto). */
+const DEMO_STATS: StatKey[] = ["lives", "level"];
+
+/** Clases literales por forma de pantalla en móvil (Tailwind solo ve clases completas). */
+const SCREEN_CLASSES: Record<EngineDef["mobileAspect"], string> = {
+  "4/3": "aspect-[4/3] [:fullscreen_&]:w-[min(100%,calc((100dvh-15rem)*4/3))]",
+  "3/4":
+    "aspect-[3/4] [:fullscreen_&]:w-[min(100%,calc((100dvh-15rem)*3/4))] lg:[:fullscreen_&]:w-[min(100%,calc((100dvh-15rem)*4/3))]",
+};
+
+/** Marcadores al empezar una partida: solo los que el juego declara. */
+function initialStats(list: StatKey[]): EngineStats {
+  return {
+    score: 0,
+    ...(list.includes("lives") && { lives: MAX_LIVES }),
+    ...(list.includes("lines") && { lines: 0 }),
+    ...(list.includes("level") && { level: 1 }),
+  };
+}
 
 export function GameScreen({
   slug,
@@ -78,11 +104,15 @@ export function GameScreen({
   // --- Modo motor ---
   const engineRef = useRef<EngineHandle | null>(null);
   const [engineReady, setEngineReady] = useState(false);
-  const [engineLevel, setEngineLevel] = useState(1);
+  const def = engine ? engines[engine] : null;
+  const statList = def?.stats ?? DEMO_STATS;
+  const [stats, setStats] = useState<EngineStats>(() => initialStats(statList));
   const [enginePhase, setEnginePhase] = useState<EnginePhase>("idle");
   const [won, setWon] = useState(false);
-  const Canvas = engine ? engines[engine].Canvas : null;
-  const credit = engine ? engines[engine].credit : undefined;
+  const Canvas = def?.Canvas ?? null;
+  const credit = def?.credit;
+  const Notice = def?.Notice;
+  const hasSound = def?.sound ?? true;
 
   // --- Carga simulada de assets (solo modo demo) ---
   useEffect(() => {
@@ -129,7 +159,7 @@ export function GameScreen({
   const start = useCallback(() => {
     setScore(0);
     setLives(MAX_LIVES);
-    setEngineLevel(1);
+    setStats(initialStats(statList));
     setWon(false);
     const handle = engineRef.current;
     if (handle) {
@@ -137,7 +167,7 @@ export function GameScreen({
       else handle.restart();
     }
     setState("playing");
-  }, [state]);
+  }, [state, statList]);
 
   // --- Modo demo: puntos continuos, una vida menos cada ~6 s ---
   useEffect(() => {
@@ -167,11 +197,7 @@ export function GameScreen({
       setState((s) => (s === "loading" ? "start" : s));
     },
     onError: () => setState("error"),
-    onStats: (stats) => {
-      setScore(stats.score);
-      setLives(stats.lives);
-      setEngineLevel(stats.level);
-    },
+    onStats: setStats,
     onPhase: setEnginePhase,
     onEnd: (result) => {
       setWon(result.won);
@@ -305,13 +331,16 @@ export function GameScreen({
     return () => window.removeEventListener("keydown", onKey);
   }, [state, cursor, start, togglePause, saveRecord, saveStatus]);
 
-  const shownScore =
-    state === "over" || state === "record" ? finalScore : score;
-  const shownLives =
-    state === "over" || state === "record" ? (won ? lives : 0) : lives;
+  const ended = state === "over" || state === "record";
+  const shownScore = ended ? finalScore : engine ? stats.score : score;
+  const currentLives = engine ? (stats.lives ?? 0) : lives;
+  const shownLives = ended ? (won ? currentLives : 0) : currentLives;
   const level = String(
-    engine ? engineLevel : Math.min(99, 1 + Math.floor(shownScore / 9000)),
+    engine
+      ? (stats.level ?? 1)
+      : Math.min(99, 1 + Math.floor(shownScore / 9000)),
   ).padStart(2, "0");
+  const lines = String(stats.lines ?? 0).padStart(3, "0");
 
   const record = summary?.status === "ok" ? summary.record : null;
   const recordScore =
@@ -391,22 +420,31 @@ export function GameScreen({
           >
             II
           </button>
-          <button
-            type="button"
-            onClick={() => setSound((v) => !v)}
-            aria-label="Sonido"
-            aria-pressed={sound}
-            className={`grid size-[34px] place-items-center rounded border border-line text-xs ${sound ? "" : "text-muted line-through"}`}
-          >
-            ♪
-          </button>
+          {hasSound && (
+            <button
+              type="button"
+              onClick={() => setSound((v) => !v)}
+              aria-label="Sonido"
+              aria-pressed={sound}
+              className={`grid size-[34px] place-items-center rounded border border-line text-xs ${sound ? "" : "text-muted line-through"}`}
+            >
+              ♪
+            </button>
+          )}
         </span>
       </div>
       {/* HUD móvil */}
-      <div className="grid grid-cols-[1fr_auto_auto] items-center gap-4 px-4 py-2 font-mono lg:hidden">
-        <span className="text-2xl text-gold">{fmtHud(shownScore)}</span>
-        <Lives lives={shownLives} size={14} />
-        <span className="text-[13px] text-cyan">LV {level}</span>
+      <div className="flex items-center gap-4 px-4 py-2 font-mono lg:hidden">
+        <span className="flex-1 text-2xl text-gold">{fmtHud(shownScore)}</span>
+        {statList.map((key) =>
+          key === "lives" ? (
+            <Lives key={key} lives={shownLives} size={14} />
+          ) : (
+            <span key={key} className="text-[13px] text-cyan">
+              {key === "lines" ? `LN ${lines}` : `LV ${level}`}
+            </span>
+          ),
+        )}
       </div>
 
       <div className="mx-auto w-full max-w-[1440px] lg:grid lg:grid-cols-[240px_1fr_240px] lg:items-center lg:gap-8 lg:px-12 lg:pt-10 lg:pb-14">
@@ -420,12 +458,19 @@ export function GameScreen({
               {fmtHud(shownScore)}
             </span>
           </HudBox>
-          <HudBox label="VIDAS">
-            <Lives lives={shownLives} size={22} />
-          </HudBox>
-          <HudBox label="NIVEL">
-            <span className="font-pixel text-[28px] text-cyan">{level}</span>
-          </HudBox>
+          {statList.map((key) =>
+            key === "lives" ? (
+              <HudBox key={key} label="VIDAS">
+                <Lives lives={shownLives} size={22} />
+              </HudBox>
+            ) : (
+              <HudBox key={key} label={key === "lines" ? "LÍNEAS" : "NIVEL"}>
+                <span className="font-pixel text-[28px] text-cyan">
+                  {key === "lines" ? lines : level}
+                </span>
+              </HudBox>
+            ),
+          )}
         </div>
 
         {/* Cabina */}
@@ -448,8 +493,8 @@ export function GameScreen({
           </div>
           <div
             className={`relative mx-3 my-2 overflow-hidden rounded-lg border-[6px] border-[#050509] lg:m-0 lg:aspect-[4/3] lg:rounded-[10px] lg:border-[10px] ${
-              Canvas
-                ? "aspect-[4/3] bg-black [:fullscreen_&]:mx-auto [:fullscreen_&]:w-[min(100%,calc((100dvh-15rem)*4/3))]"
+              def
+                ? `bg-black [:fullscreen_&]:mx-auto ${SCREEN_CLASSES[def.mobileAspect]}`
                 : "lm-stripes-dark aspect-[3/4]"
             }`}
             style={{ boxShadow: "inset 0 0 60px rgba(0,0,0,.9)" }}
@@ -466,11 +511,11 @@ export function GameScreen({
                 canvas del juego{state === "playing" ? " · demo" : ""}
               </span>
             )}
-            {engine && state === "playing" && (
-              <EngineNotice
+            {Notice && state === "playing" && (
+              <Notice
                 phase={enginePhase}
-                level={engineLevel}
-                onContinue={() => engineRef.current?.action()}
+                stats={stats}
+                onPress={(input) => engineRef.current?.press(input)}
               />
             )}
             {overlay}
@@ -487,9 +532,11 @@ export function GameScreen({
             >
               II Pausa
             </CtrlButton>
-            <CtrlButton
-              onClick={() => setSound((v) => !v)}
-            >{`♪  Sonido${sound ? "" : " (off)"}`}</CtrlButton>
+            {hasSound && (
+              <CtrlButton
+                onClick={() => setSound((v) => !v)}
+              >{`♪  Sonido${sound ? "" : " (off)"}`}</CtrlButton>
+            )}
             <CtrlButton onClick={fullscreen}>⤢ Pantalla completa</CtrlButton>
             <CtrlButton
               onClick={start}
@@ -533,22 +580,34 @@ export function GameScreen({
       </div>
 
       {/* Controles táctiles (móvil) */}
-      {engine ? (
+      {def ? (
         <TouchControls
-          pad={controls.pad}
-          aLabel="A · lanzar"
+          buttons={def.touch}
+          aLabel={def.aLabel}
           onA={
             state === "start"
               ? start
               : state === "playing"
-                ? () => engineRef.current?.action()
+                ? () => engineRef.current?.press("a")
                 : undefined
           }
-          onDirection={(d) => engineRef.current?.setDirection(d)}
+          onPress={
+            state === "playing"
+              ? (input) => engineRef.current?.press(input)
+              : undefined
+          }
+          onHold={(input, down) => engineRef.current?.hold(input, down)}
         />
       ) : (
         <TouchControls
-          pad={controls.pad}
+          buttons={{
+            left: "press",
+            right: "press",
+            a: "press",
+            ...(controls.pad.vertical && { up: "press", down: "press" }),
+            ...(controls.pad.b && { b: "press" }),
+          }}
+          aLabel="A · disparar"
           onA={state === "start" ? start : undefined}
         />
       )}
@@ -888,80 +947,52 @@ function Overlay(p: {
   }
 }
 
-/** Avisos intermedios del motor, con el estilo del portal (el motor no dibuja texto). */
-function EngineNotice({
-  phase,
-  level,
-  onContinue,
-}: {
-  phase: EnginePhase;
-  level: number;
-  onContinue: () => void;
-}) {
-  if (phase === "serving")
-    return (
-      <div className="pointer-events-none absolute inset-x-0 bottom-[22%] flex justify-center px-4 text-center">
-        <Blink className="font-pixel text-xs text-gold lg:text-lg">
-          <span className="lg:hidden">TOCA O PULSA A PARA LANZAR</span>
-          <span className="hidden lg:inline">
-            PULSA ESPACIO O HAZ CLIC PARA LANZAR
-          </span>
-        </Blink>
-      </div>
-    );
-  if (phase === "levelComplete")
-    return (
-      // Sin foco de teclado: Espacio lo gestiona solo el motor, así una pulsación
-      // nunca continúa y lanza a la vez.
-      <button
-        type="button"
-        tabIndex={-1}
-        onClick={onContinue}
-        className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-deep/60 px-4 text-center"
-      >
-        <span className="lm-neon-pink font-pixel text-2xl leading-none lg:text-[44px]">
-          NIVEL {level} COMPLETADO
-        </span>
-        <Blink className="font-pixel text-xs text-gold lg:text-base">
-          <span className="lg:hidden">Toca o pulsa A para continuar</span>
-          <span className="hidden lg:inline">
-            Pulsa Espacio o haz clic para continuar
-          </span>
-        </Blink>
-      </button>
-    );
-  return null;
-}
-
 function TouchControls({
-  pad: padConfig,
+  buttons,
+  aLabel,
   onA,
-  aLabel = "A · disparar",
-  onDirection,
+  onPress,
+  onHold,
 }: {
-  pad: GameControls["pad"];
+  /** Botones visibles y cómo envían la entrada. */
+  buttons: PadButtons;
+  aLabel: string;
   onA?: () => void;
-  aLabel?: string;
-  /** Solo con motor: dirección mantenida de ◀ ▶. */
-  onDirection?: (d: -1 | 0 | 1) => void;
+  /** Solo con motor: botones de pulsación (salvo A). */
+  onPress?: (input: EngineInput) => void;
+  /** Solo con motor: botones mantenidos. */
+  onHold?: (input: EngineInput, down: boolean) => void;
 }) {
-  const pad = `grid place-items-center border-[1.5px] border-cyan bg-line text-cyan active:bg-cyan active:text-ink${onDirection ? " touch-none select-none" : ""}`;
-  const hold = (d: -1 | 1) =>
-    onDirection && {
-      onPointerDown: () => onDirection(d),
-      onPointerUp: () => onDirection(0),
-      onPointerCancel: () => onDirection(0),
-      onPointerLeave: () => onDirection(0),
-    };
+  const interactive = Boolean(onPress || onHold);
+  const pad = `grid place-items-center border-[1.5px] border-cyan bg-line text-cyan active:bg-cyan active:text-ink${interactive ? " touch-none select-none" : ""}`;
+  const wire = (input: EngineInput) => {
+    const mode = buttons[input];
+    if (mode === "hold" && onHold)
+      return {
+        onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
+          // El puntero táctil queda capturado por el botón: al soltar la captura,
+          // deslizar el dedo fuera dispara pointerleave y detiene el movimiento.
+          if (e.currentTarget.hasPointerCapture(e.pointerId))
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          onHold(input, true);
+        },
+        onPointerUp: () => onHold(input, false),
+        onPointerCancel: () => onHold(input, false),
+        onPointerLeave: () => onHold(input, false),
+      };
+    if (mode === "press" && onPress) return { onClick: () => onPress(input) };
+    return {};
+  };
   return (
     <div className="flex items-center justify-between px-7 pt-6 pb-8 lg:hidden">
       <div className="grid grid-cols-[repeat(3,48px)] grid-rows-[repeat(3,48px)]">
         <span />
-        {padConfig.vertical ? (
+        {buttons.up ? (
           <button
             type="button"
             aria-label="Arriba"
             className={`${pad} rounded-t-md`}
+            {...wire("up")}
           >
             ▲
           </button>
@@ -969,29 +1000,38 @@ function TouchControls({
           <span />
         )}
         <span />
-        <button
-          type="button"
-          aria-label="Izquierda"
-          className={`${pad} rounded-l-md`}
-          {...hold(-1)}
-        >
-          ◀
-        </button>
+        {buttons.left ? (
+          <button
+            type="button"
+            aria-label="Izquierda"
+            className={`${pad} rounded-l-md`}
+            {...wire("left")}
+          >
+            ◀
+          </button>
+        ) : (
+          <span />
+        )}
         <span className="bg-line" />
-        <button
-          type="button"
-          aria-label="Derecha"
-          className={`${pad} rounded-r-md`}
-          {...hold(1)}
-        >
-          ▶
-        </button>
+        {buttons.right ? (
+          <button
+            type="button"
+            aria-label="Derecha"
+            className={`${pad} rounded-r-md`}
+            {...wire("right")}
+          >
+            ▶
+          </button>
+        ) : (
+          <span />
+        )}
         <span />
-        {padConfig.vertical ? (
+        {buttons.down ? (
           <button
             type="button"
             aria-label="Abajo"
             className={`${pad} rounded-b-md`}
+            {...wire("down")}
           >
             ▼
           </button>
@@ -1001,12 +1041,13 @@ function TouchControls({
         <span />
       </div>
       <div className="flex items-end gap-4">
-        {padConfig.b && (
+        {buttons.b && (
           <button
             type="button"
             aria-label="B · escudo"
             className="grid size-[60px] place-items-center rounded-full border-2 border-cyan bg-line font-pixel text-xl text-cyan"
             style={{ boxShadow: "inset 0 -4px 0 rgba(0,0,0,.4)" }}
+            {...wire("b")}
           >
             B
           </button>

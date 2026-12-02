@@ -1,13 +1,13 @@
 // Motor de Ladrillazo: lógica portada de references/arkanoid/src/game.js, sin React y sin efectos
 // al importar. Se crea con createLadrillazoEngine() dentro de un efecto y se libera con destroy().
-// Contrato: specs/002-arkanoid-integration/contracts/engine.md
+// Contrato: specs/005-bloques-bravos-integration/contracts/engine.md
 
 import type {
   EngineEvents,
   EngineHandle,
   EnginePhase,
   EngineStats,
-} from "./index";
+} from "../engine";
 import {
   BALL_SIZE,
   BLOCK_COLUMNS,
@@ -82,6 +82,9 @@ export function createLadrillazoEngine(
 
   // --- Entrada ---
   const pressedKeys = new Set<string>();
+  // Botones ◀ ▶ mantenidos en la cruceta táctil.
+  let holdLeft = false;
+  let holdRight = false;
   let touchDirection: -1 | 0 | 1 = 0;
   /** Las pulsaciones de Espacio anteriores a este instante se ignoran. */
   let ignoreSpaceBefore = 0;
@@ -402,6 +405,8 @@ export function createLadrillazoEngine(
 
   function onBlur() {
     pressedKeys.clear();
+    holdLeft = false;
+    holdRight = false;
     touchDirection = 0;
     touch = null;
   }
@@ -483,9 +488,14 @@ export function createLadrillazoEngine(
       // El tiempo en pausa nunca se simula.
       lastTime = null;
     },
-    action: doAction,
-    setDirection(d) {
-      touchDirection = d;
+    press(input) {
+      if (input === "a") doAction();
+    },
+    hold(input, down) {
+      if (input === "left") holdLeft = down;
+      else if (input === "right") holdRight = down;
+      else return;
+      touchDirection = ((holdRight ? 1 : 0) - (holdLeft ? 1 : 0)) as -1 | 0 | 1;
     },
     setMuted(value) {
       muted = value;

@@ -1,5 +1,7 @@
 // Datos de ejemplo del portal. Reemplazar por la API / base de datos real.
 
+import type { EngineKey } from "@/lib/games/engine";
+
 export type Category =
   "Shooter" | "Plataformas" | "Puzzle" | "Carreras" | "Lucha" | "Clásicos";
 
@@ -29,7 +31,7 @@ export type Game = {
   taglineShort?: string;
   description: string;
   /** Motor real del juego. Sin él, la pantalla de juego usa el modo demo. */
-  engine?: "ladrillazo";
+  engine?: EngineKey;
   /** Textos de controles. Por defecto, `defaultControls`. */
   controls?: GameControls;
 };
@@ -109,7 +111,9 @@ export const games: Game[] = [
     slug: "bloques-bravos",
     name: "Bloques Bravos",
     category: "Puzzle",
+    // TODO: `record` es dato de catálogo de ejemplo; el récord real está en Supabase (lib/leaderboard.ts).
     record: "456.900",
+    engine: "bloques-bravos",
     difficulty: "Media",
     players: "1 jugador",
     duration: "3–10 min",
@@ -120,7 +124,18 @@ export const games: Game[] = [
     releasedAt: "2025-11-12",
     tagline: "Encaja piezas antes de que se enfaden.",
     description:
-      "Bloques con mal genio caen sin parar. Completa líneas para calmarlos y encadena limpiezas para multiplicar tu puntuación.",
+      "Ocho piezas caen sin parar, y una es la tuerca: un anillo con un hueco que no se rellena. Completa líneas para limpiarlas; cada 10 líneas sube el nivel y todo cae más rápido.",
+    controls: {
+      desktop: [
+        { keys: ["←", "→", "↓"], label: "Mover · bajar rápido" },
+        { keys: ["↑", "X", "P"], label: "Rotar · Pausa" },
+        { keys: ["ESPACIO"], label: "Caída instantánea" },
+      ],
+      hud: ["← → mover · ↓ bajar", "↑ X rotar", "ESPACIO caer · P pausa"],
+      touch: "Táctil: ◀ ▶ mover, ▲ rotar, ▼ bajar, A caída instantánea.",
+      tip: "Consejo: el hueco de la tuerca no se rellena; colócala donde no tape una línea.",
+      pad: { vertical: true, b: false },
+    },
   },
   {
     slug: "turbo-taco",
