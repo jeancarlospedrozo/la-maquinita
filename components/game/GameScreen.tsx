@@ -965,6 +965,7 @@ function TouchControls({
 }) {
   const interactive = Boolean(onPress || onHold);
   const pad = `grid place-items-center border-[1.5px] border-cyan bg-line text-cyan active:bg-cyan active:text-ink${interactive ? " touch-none select-none" : ""}`;
+  const aButton = `mb-6 grid size-[72px] place-items-center rounded-full bg-pink font-pixel text-2xl text-ink active:translate-y-[3px]${buttons.a === "hold" && onHold ? " touch-none select-none" : ""}`;
   const wire = (input: EngineInput) => {
     const mode = buttons[input];
     if (mode === "hold" && onHold)
@@ -1057,7 +1058,7 @@ function TouchControls({
           aria-label={aLabel}
           onClick={onA}
           {...(buttons.a === "hold" ? wire("a") : {})}
-          className={`mb-6 grid size-[72px] place-items-center rounded-full bg-pink font-pixel text-2xl text-ink active:translate-y-[3px]${buttons.a === "hold" && onHold ? "touch-none select-none" : ""}`}
+          className={aButton}
           style={{
             boxShadow:
               "0 0 22px rgba(255,46,136,.6),inset 0 -5px 0 rgba(0,0,0,.3)",

@@ -1,81 +1,54 @@
 # Engine contract fit
 
-The contract in `specs/002-arkanoid-integration/contracts/engine.md` was written for
-Ladrillazo. Before planning, check whether the new game fits it as-is. Always compare against
-the **current code** (`lib/games/ladrillazo/index.ts`, `components/game/engines.ts`,
-`components/game/GameScreen.tsx`): a previous integration may already have generalized it.
+The current contract is v2.1, in `specs/006-la-culebrita-integration/contracts/engine.md`
+(it supersedes 005's v2 and 002's v1). A later integration may have replaced it: always use the
+highest-numbered `specs/*/contracts/engine.md`, and compare against the **current code**
+(`lib/games/engine.ts`, `components/game/engines.ts`, `components/game/GameScreen.tsx`). The
+code wins over any doc.
 
 ## Fit test
 
 The game fits the current contract only if every answer is "yes":
 
-| #   | Question                                                                                                  | Ladrillazo                       |
-| --- | --------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| 1   | Touch input is only a held horizontal direction (`setDirection(-1\|0\|1)`) plus one button (`action()`)?  | ◀ ▶ + A                          |
-| 2   | Its states map to `idle / serving / playing / levelComplete / won / lost`, with `action()` meaning launch or continue? | yes                              |
-| 3   | Its HUD stats are exactly score, lives and level?                                                         | yes                              |
-| 4   | Its field is landscape 4:3 (the engine slot is `aspect-[4/3]` on mobile and desktop)?                     | 800×600                          |
-| 5   | Only one asset group can fail (`onError("sprites")`), and sounds never error?                             | sprite sheet                     |
-| 6   | The in-game notices are "press to launch" and "level N complete" (`EngineNotice`)?                        | yes                              |
+| #   | Question                                                                                                                                                                                                 | Already done by                                     |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| 1   | Every touch input is one of `EngineInput` (`left`, `right`, `up`, `down`, `a`, `b`), each sent either held (`hold(input, down)`) or pressed (`press(input)`), declared in the registry's `touch` map?     | all three engines                                   |
+| 2   | If it uses B, does the fixed label "B · escudo" in `GameScreen.tsx` fit (the registry has `aLabel` but no `bLabel`)?                                                                                       | — (no engine uses B yet)                            |
+| 3   | Its phases map to `EnginePhase` (`idle`, `playing`, `won`, `lost`, plus `serving`/`levelComplete` if needed)? A short text-free final moment may stay inside `playing` before `won`/`lost`.              | La Culebrita (final moment), Ladrillazo (serving)   |
+| 4   | Its HUD stats after the score are a subset of `lives`, `lines`, `level`, in any order?                                                                                                                   | Ladrillazo (lives, level), Bloques Bravos (lines, level) |
+| 5   | Its mobile field is `4/3` or `3/4` (`mobileAspect`), and it also plays well in the 4:3 desktop slot?                                                                                                     | Bloques Bravos (3/4)                                |
+| 6   | Only one asset group can fail (`onError("sprites")`), sounds never error, or it has no assets at all?                                                                                                     | Ladrillazo (sprites), the others (no assets)        |
+| 7   | Its in-game notices fit an optional per-engine `Notice` component (Spanish text, rendered while playing), or it needs none? The engine itself draws no text.                                           | Ladrillazo (`LadrillazoNotice`)                     |
 
 Any "no" means the feature starts by generalizing the contract.
 
 ## Generalization recipe
 
-Goal: make `GameScreen` and the contract generic **while Ladrillazo behaves exactly as
-before** (its quickstart scenarios from 002 must still pass). Do it in the first tasks of the
-feature, before porting the new engine.
+Goal: extend `GameScreen` and the contract **while every existing engine behaves exactly as
+before** (their quickstart scenarios must still pass). Do it in the first tasks of the feature,
+before porting the new engine. Only generalize the rows of the fit test that failed.
 
-1. **Shared types**: move `EnginePhase`, `EngineStats`, `EngineEvents`, `EngineHandle` out of
-   `lib/games/ladrillazo/index.ts` into a shared module (e.g. `lib/games/engine.ts`, still
-   framework-free). Ladrillazo re-exports or imports them.
-2. **Inputs**: replace or complement `setDirection` + `action` with named commands, e.g.
-   `press(input: EngineInput)` and `hold(input: EngineInput, down: boolean)`, where
-   `EngineInput` is a small union (`"left" | "right" | "up" | "down" | "a" | "b"`). Each
-   registry entry declares which pad buttons it uses and whether each one is held or pressed.
-   `TouchControls` renders and wires only those. Ladrillazo maps ◀ ▶ to hold left/right and A
-   to `action()`.
-3. **Aspect**: add `aspect` (e.g. `"4/3"`, `"1/2"`) to the registry entry and derive the slot
-   classes at `GameScreen.tsx` (the `aspect-[4/3]` branch for engines) and the fullscreen width
-   formula from it. Tailwind needs literal class names: map each allowed aspect to a full class
-   string, don't build it by concatenation.
-4. **Stats**: make `lives` and `level` optional and allow extra named stats if the game needs
-   them (e.g. `lines`). The HUD hides absent ones; demo mode keeps today's HUD.
-5. **Phases and notices**: keep the common phases (`idle`, `playing`, `won`, `lost`) and let
-   engine-specific ones live in the engine. Move `EngineNotice` behind the registry (a
-   per-engine `Notice` component or a phase → Spanish text map), so `GameScreen` doesn't
-   hard-code Ladrillazo's texts.
-6. **Errors**: widen `onError(reason)` to the asset groups the engine really has, with a Spanish
-   message per reason.
-7. **Docs**: the feature's `contracts/engine.md` documents the new contract in full (it
-   supersedes 002's); `CLAUDE.md` points to it.
+- **New input** (row 1): add it to `EngineInput` and teach `TouchControls`/`GameScreen` to
+  render and wire it; existing `touch` maps stay unchanged.
+- **B label** (row 2): add an optional `bLabel` to `EngineDef`, defaulting to today's
+  "B · escudo" for demo games.
+- **New phase** (row 3): add it to `EnginePhase` only if the portal must react to it (overlay,
+  pause rules); otherwise keep it inside the engine.
+- **New stat** (row 4): add it to `EngineStats` (optional) and to the `stats` union, with its
+  Spanish HUD label; demo mode keeps today's HUD.
+- **New aspect** (row 5): add it to `mobileAspect` and map it to a full literal Tailwind class
+  string in `GameScreen.tsx` (never build class names by concatenation), plus the fullscreen
+  width formula.
+- **New asset group** (row 6): widen `onError(reason)` with a Spanish message per reason.
+- **Notices** (row 7): a new `Notice` component per engine; never hard-code a game's text in
+  `GameScreen`.
+- **Docs**: the feature's `contracts/engine.md` documents the new contract in full (it
+  supersedes the previous one), and `CLAUDE.md` points to it.
 
-Keep the change as small as the new game needs: only generalize the rows of the fit test that
-failed.
+## Worked example: La Culebrita (006)
 
-## Worked example: `references/tetris/`
-
-From its `CLAUDE.md`: 300×600 board (10×20 cells of 30 px), next-piece preview canvas, HUD with
-score/lines/level, overlay for PAUSE and GAME OVER, keyboard only, endless, scoring
-`LINE_SCORES = [0, 100, 300, 500, 800] × level`, soft drop +1/row, hard drop +2/cell.
-
-| #   | Result | Why                                                                                       |
-| --- | ------ | ----------------------------------------------------------------------------------------- |
-| 1   | no     | needs left/right (held, repeat), rotate, soft drop (held) and hard drop (pressed)          |
-| 2   | no     | no serve or level-complete pause: `idle → playing → lost`; never `won`                    |
-| 3   | no     | stats are score, lines, level; no lives                                                    |
-| 4   | no     | portrait 1:2 field                                                                         |
-| 5   | yes    | no images (drawn blocks), so nothing can fail; `onError` is never fired                    |
-| 6   | no     | no launch notice; the next-piece preview must be drawn by the engine or shown by the portal |
-
-Consequences for the spec:
-
-- Generalize inputs (◀ ▶ hold, ▲ rotate, ▼ soft drop hold, A hard drop), aspect (`1/2`),
-  stats (lines instead of lives) and notices (none).
-- Next-piece preview: draw it inside the engine canvas (no text) or expose it through an event
-  and render it as a portal panel; decide in the plan.
-- The game is endless: `max_score` needs an agreed cap with written reasoning, and
-  `score_step` is 1 (soft drop adds single points).
-- Its PAUSE/GAME OVER overlay and HUD spans are replaced by the portal's own; its own P key
-  handler is dropped (pause belongs to `GameScreen`), and its theme toggle (T) is out of scope
-  unless the user wants it.
+The v2 contract from 005 failed only one row: the A button was always `press`, and the snake
+needed A held to accelerate. 006 added `touch.a: "hold"` (v2.1) and nothing else. Its other
+needs already fit: inputs pressed on the pad (row 1), `idle → playing → won | lost` with a 1-s
+final moment inside `playing` (row 3), only `level` after the score (row 4), `4/3` (row 5), no
+assets (row 6), no notice (row 7).
