@@ -66,9 +66,12 @@ Tell the user which phase you are running and why, in one line.
    `specs/006-la-culebrita-integration/contracts/engine.md`, v2.1),
    `specs/004-game-leaderboard/contracts/leaderboard-seam.md` and
    `specs/004-game-leaderboard/contracts/database-functions.md`.
-3. Read the current code of the seams the game plugs into: `components/game/engines.ts`,
-   `components/game/LadrillazoCanvas.tsx`, `lib/games/ladrillazo/index.ts`, the `Game` type and
-   the Ladrillazo entry in `lib/data.ts`, and the `leaderboard_games` part of the newest
+3. Read the current code of the seams the game plugs into: the shared engine types in
+   `lib/games/engine.ts`, the registry in `components/game/engines.ts`, the play screen
+   `components/game/GameScreen.tsx` (touch pad, fixed "B · escudo" label, slot aspect classes,
+   HUD stats), one existing engine and its canvas as a worked example (e.g.
+   `lib/games/la-culebrita/` and `components/game/LaCulebritaCanvas.tsx`), the `Game` type and
+   the engine entries in `lib/data.ts`, and the `leaderboard_games` part of the newest
    migration in `supabase/migrations/`. The code wins over the contract doc if they differ.
 
 ## Phase 2 — Source
@@ -101,7 +104,10 @@ recommended option first):
   tagline, description…), all in Spanish.
 - **Controls**: the detail page controls panel allows at most 3 desktop rows (003 FR-010; more
   rows widen the page past 1440 px). Propose `desktop` rows, `hud` lines, the `touch` sentence,
-  the loading `tip`, and the touch pad (`pad.vertical`, `pad.b`) mapping.
+  the loading `tip`, and the touch pad: the registry `touch` map (each `EngineInput` it uses →
+  `"hold"` or `"press"`) and the `aLabel` of A. That map is what draws and wires the pad for an
+  engine game; `controls.pad` (`vertical`, `b`) is still required in `lib/data.ts` but only
+  drives demo mode, so set it to match the `touch` map.
 - **Leaderboard limits**: `max_score` must be finite and defensible, because `submit_score`
   rejects anything above it. For a game that can be finished, derive it exactly (Ladrillazo:
   150 bricks × 10 = 1500). For an endless game, agree a cap with the reasoning written in the

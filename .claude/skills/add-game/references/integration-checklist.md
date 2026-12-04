@@ -10,10 +10,10 @@ Example: `lib/games/ladrillazo/` (`levels.ts`, `sprites.ts`, `engine.ts`, `index
 - Framework-free TypeScript: no React, no Next.js imports.
 - **No import-time side effects**: no listeners, no `new Audio`, no image loading, no globals.
   Everything starts inside the factory, which only runs in the browser (in an effect).
-- `index.ts` exports the public types (`EnginePhase`, `EngineStats`, `EngineEvents`,
-  `EngineHandle`) and the factory `create<Name>Engine(canvas, events, options?: { assetBase?:
-  string })`, default `assetBase` `/games/<slug>`. If shared types already live outside
-  `lib/games/ladrillazo/` (contract generalized), import them instead of redeclaring.
+- The shared contract types (`EngineInput`, `EnginePhase`, `EngineStats`, `EngineEvents`,
+  `EngineHandle`) live in `lib/games/engine.ts`: import them, never redeclare them. `index.ts`
+  exports the factory `create<Name>Engine(canvas, events, options?: { assetBase?: string })`,
+  default `assetBase` `/games/<slug>` (games without assets ignore it).
 - Fixed logical resolution (canvas `width`/`height` attributes) so the original constants stay
   identical; CSS scales it. Pointer coordinates are scaled by `logicalWidth / rect.width`.
 - `requestAnimationFrame` loop with delta clamped (Ladrillazo: 1/30 s). After `resume()` or the
@@ -49,18 +49,19 @@ Copy the pattern of `components/game/LadrillazoCanvas.tsx`:
 
 ## 3. Registry — `components/game/engines.ts`
 
-- Add `"<slug>"` to `EngineKey`.
-- Add the entry: `Canvas: dynamic(() => import("./<Name>Canvas"), { ssr: false })` and the
-  `credit` string if the assets need one.
-- If the contract was generalized, fill the new per-engine fields (aspect, pad map, notices).
+- Add `"<slug>"` to `EngineKey` in `lib/games/engine.ts` (`Game.engine` uses that type).
+- Add the entry: `Canvas: dynamic(() => import("./<Name>Canvas"), { ssr: false })`,
+  `mobileAspect`, HUD `stats`, `sound`, the `touch` map (it draws and wires the pad), `aLabel`,
+  and optionally `Notice` and `credit` (if the assets need one).
+- If the contract was generalized, fill the new per-engine fields too.
 
 ## 4. Catalog — `lib/data.ts`
 
-- Add `"<slug>"` to the `Game.engine` union (keep it in sync with `EngineKey`).
 - Catalog entry with `engine: "<slug>"` and `controls` (`GameControls`): at most **3**
   `desktop` rows (003 FR-010: the controls panel height drives the detail grid widths through
   the 16:9 trailer), short `hud` lines, `touch` sentence, loading `tip`, `pad` flags. All
-  Spanish.
+  Spanish. For engine games `pad` only drives demo mode (the registry `touch` map draws the
+  real pad); set it to match `touch`.
 - Sample `record` must be achievable (≤ `max_score`, multiple of `score_step`) and keep its
   `TODO` comment: the real record comes from Supabase.
 - When upgrading a demo entry, keep slug, name and visuals unless the user asked otherwise; fix
@@ -105,9 +106,10 @@ Copy the pattern of `components/game/LadrillazoCanvas.tsx`:
 
 - Changes only when the contract is generalized (see engine-contract-fit.md): slot aspect,
   touch pad actions, HUD stats, engine notices.
-- Ladrillazo-specific behaviour (4:3 slot, `EngineNotice` texts "PULSA ESPACIO…", "NIVEL N
-  COMPLETADO", lives hearts, level counter) must not be copied to a game that lacks it, and
-  must stay identical for Ladrillazo.
+- Per-game behaviour stays behind the registry: notices go in a per-engine `Notice` component
+  (Ladrillazo's "PULSA ESPACIO…" and "NIVEL N COMPLETADO" live in `LadrillazoNotice`), and the
+  HUD shows only the `stats` the entry declares. Never hard-code a game's text or stats in
+  `GameScreen`, and keep every existing engine's behaviour identical.
 - Record qualification (`qualifies`), saving states and end screens need no change.
 
 ## 9. Docs
@@ -115,5 +117,5 @@ Copy the pattern of `components/game/LadrillazoCanvas.tsx`:
 - `CLAUDE.md` → Architecture: mention the new engine next to Ladrillazo; describe any contract
   change.
 - If the contract changed: the feature's `contracts/engine.md` becomes the current contract,
-  and `CLAUDE.md` points to it instead of 002's.
+  and `CLAUDE.md` points to it instead of the previous contract.
 - Feature `quickstart.md` from verification.md.

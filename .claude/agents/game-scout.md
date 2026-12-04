@@ -89,7 +89,9 @@ Total out of 18. On a tie, prefer lower cost and fewer contract changes.
    `score_step`, or the top score can never be saved (`submit_score` rejects it).
 7. **Entrada de catálogo**: upgrade demo `<slug>` or new entry (then every `Game` field in
    Spanish), plus proposed `controls`: `desktop` rows (≤ 3), `hud` lines, `touch` sentence,
-   loading `tip`, `pad` (`vertical`, `b`), and the A button label.
+   loading `tip`. Then the touch pad as the registry defines it: the `touch` map (each
+   `EngineInput` → `"hold"` or `"press"`) and `aLabel`; that map draws and wires the real pad.
+   `controls.pad` only drives demo mode: give it the values that match `touch`.
 8. **Preguntas abiertas** for the user (at most 4).
 9. A final copy-ready line:
    `/add-game <diseño original en una o dos frases: nombre, slug, género, bucle, controles, fin, puntuación>`

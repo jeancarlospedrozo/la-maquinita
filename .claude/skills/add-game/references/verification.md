@@ -87,8 +87,11 @@ with `invalid_score`; `select count(*) from scores` is unchanged. The real maxim
    CONTINUE".
 4. Backend off: without the `NEXT_PUBLIC_SUPABASE_*` vars, the build passes, the game plays,
    leaderboards show "no disponible" and saving reports an error.
-5. If the engine contract was generalized: run 002's quickstart scenarios 1–4 on Ladrillazo;
-   behaviour is unchanged.
+5. If the engine contract was generalized: run the quickstart scenarios of every existing
+   engine game (`specs/002-…` Ladrillazo 1–4, `specs/005-…` Bloques Bravos,
+   `specs/006-…` La Culebrita, and any later integration) on desktop and on the touch pad;
+   behaviour is unchanged, including held inputs (Ladrillazo ◀ ▶, Bloques Bravos ▼, La
+   Culebrita A).
 
 ## Scenario 9 – Quality gates
 
