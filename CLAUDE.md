@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-La Maquinita is a Spanish-language arcade games portal built with Next.js 16 (App Router), React 19, and Tailwind CSS v4. All UI copy is in Spanish, except the design's arcade terms "PRESS START", "GAME OVER" and "INSERT COIN TO CONTINUE" (closed list, constitution Principle I). The screens come from the Claude Design project "La Maquinita.dc.html" (desktop 1440 px plus mobile 390 px variants). They are implemented responsively in one tree: unprefixed classes are mobile and `lg:` is desktop.
+La Maquinita is a Spanish-language arcade games portal built with Next.js 16 (App Router), React 19, and Tailwind CSS v4. All UI copy is in Spanish, except the design's arcade terms "PRESS START", "GAME OVER" and "INSERT COIN TO CONTINUE" (closed list, Principle I of the constitution in `.specify/memory/constitution.md`). Features are built with Spec Kit: each one has its spec, plan, tasks and contracts in `specs/NNN-<name>/`. The screens come from the Claude Design project "La Maquinita.dc.html" (desktop 1440 px plus mobile 390 px variants). They are implemented responsively in one tree: unprefixed classes are mobile and `lg:` is desktop.
 
 ## Commands
 
@@ -43,6 +43,7 @@ A project hook (`.claude/settings.json` → `.claude/hooks/format-and-lint.mjs`)
 - `lib/player.ts` keeps the anonymous player identity in `localStorage`: `lm-player` (UUID that marks "tú" and is sent with every save) and `lm-initials` (last initials, prefilled on the record screen). There are no accounts yet.
 - `lib/supabase/` is the only place that creates Supabase clients (see [Supabase](#supabase)).
 - `lib/useFavorites.ts` is a `localStorage`-backed favorites store shared through `useSyncExternalStore`.
+- Routes: `/` (home), `/juegos` (catalog), `/juegos/[slug]` (detail), `/juegos/[slug]/jugar` (play) and `/rankings` (global records and per-game leaderboards, read client-side in `components/rankings/RankingsView.tsx`).
 - `components/SiteShell.tsx` wraps every portal page with the desktop nav, mobile top bar, footer, and the fixed mobile tab bar. The play screen (`/juegos/[slug]/jugar`) deliberately renders without it ("modo foco").
 - `components/ui.tsx` holds server-safe shared primitives (`GameCard`, `Placeholder`, `BadgeTag`, `Blink`, `SegmentedTabs`, …). Interactive pieces live in `"use client"` files grouped per screen: `components/catalog`, `detail`, `game`, `rankings`.
 - `components/game/GameScreen.tsx` is a state machine: `loading → start → playing ⇄ pause → over | record` (plus `error` when a real engine's assets fail to load). Games with `engine` set in `lib/data.ts` mount a real engine in the canvas area; every other game keeps the demo mode, which simulates score and lives. Only engine games reach `record`, and only when the score qualifies (beats this browser's best or enters the all-time top 10); saving shows its own saving/error/retry states.
@@ -103,6 +104,7 @@ npm run db:reset                      # re-apply all migrations from scratch on 
 npm run db:types                      # regenerate lib/supabase/database.types.ts from the local DB
 npm run db:stop
 # after PR review, once per machine: npx supabase login
+npm run db:link                       # once per clone: link the CLI to SUPABASE_PROJECT_REF
 npm run db:push -- --dry-run          # preview what would be applied to the remote project
 npm run db:push                       # apply pending migrations to the remote project
 ```
