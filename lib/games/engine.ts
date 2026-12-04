@@ -3,7 +3,8 @@
 // Solo tipos: sin imports ni efectos al importar.
 
 /** Motores reales registrados en components/game/engines.ts. */
-export type EngineKey = "ladrillazo" | "bloques-bravos" | "la-culebrita";
+export type EngineKey =
+  "ladrillazo" | "bloques-bravos" | "la-culebrita" | "cometa-loca";
 
 /** Entradas con nombre que envía la cruceta táctil. */
 export type EngineInput = "left" | "right" | "up" | "down" | "a" | "b";

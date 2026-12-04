@@ -73,7 +73,9 @@ export const games: Game[] = [
     slug: "cometa-loca",
     name: "Cometa Loca",
     category: "Shooter",
-    record: "1.284.550",
+    // TODO: `record` es dato de catálogo de ejemplo; el récord real está en Supabase (lib/leaderboard.ts).
+    record: "12.480",
+    engine: "cometa-loca",
     badge: HOT,
     difficulty: "Media",
     players: "1 jugador",
@@ -87,7 +89,18 @@ export const games: Game[] = [
       "Esquiva lluvia de asteroides, recoge chatarra espacial y encadena combos hasta que la nave no aguante más. Partidas de 3 minutos.",
     taglineShort: "Esquiva asteroides, encadena combos. Partidas de 3 minutos.",
     description:
-      "Un cometa se partió en mil pedazos y todos vienen hacia tu nave. Cada ola acelera el ritmo; cada fragmento recogido suma al multiplicador. Pierdes una vida por impacto: tienes tres.",
+      "Un cometa se partió en mil pedazos y todos vienen hacia tu nave. Cada ola acelera el ritmo; cada fragmento de chatarra recogido sube el multiplicador y carga el escudo. Pierdes una vida por impacto: tienes tres. Aguanta seis olas y ganas.",
+    controls: {
+      desktop: [
+        { keys: ["←", "↑", "↓", "→"], label: "Mover la nave (o W A S D)" },
+        { keys: ["ESPACIO"], label: "Disparar (mantener)" },
+        { keys: ["X", "P"], label: "Escudo · Pausa" },
+      ],
+      hud: ["← ↑ ↓ → · WASD mover", "ESPACIO disparar", "X escudo · P pausa"],
+      touch: "Táctil: cruceta para mover, mantén A para disparar, B escudo.",
+      tip: "Consejo: el escudo (X) se recarga recogiendo chatarra.",
+      pad: { vertical: true, b: true },
+    },
   },
   {
     slug: "salto-pixel",
@@ -441,12 +454,6 @@ export type RankRow = {
 // TODO: sustituir por get_global_records (lib/leaderboard.ts) cuando el catálogo pase al backend.
 // Hasta entonces, el "Top 5" de la portada es contenido de ejemplo.
 export const top5: RankRow[] = [
-  {
-    initials: "KAI",
-    name: "kaiser_88",
-    game: "Cometa Loca",
-    score: "1.284.550",
-  },
   { initials: "LUZ", name: "luzbel.exe", game: "Robo Rumba", score: "742.110" },
   { initials: "MOX", name: "moxie", game: "Bloques Bravos", score: "456.900" },
   { initials: "ZEP", name: "zeppo_77", game: "Puño Neón", score: "312.000" },
@@ -455,6 +462,13 @@ export const top5: RankRow[] = [
     name: "nia.pix",
     game: "Galaxia Chicle",
     score: "204.880",
+  },
+  // Cometa Loca: cota 17.550 (leaderboard_games); una partida real no pasa de unos 16.870.
+  {
+    initials: "KAI",
+    name: "kaiser_88",
+    game: "Cometa Loca",
+    score: "15.880",
   },
 ];
 
@@ -483,7 +497,7 @@ export const achievements = [
     desc: "Ola 5 sin perder vidas",
     locked: true,
   },
-  { icon: "∞", name: "Leyenda", desc: "Supera 1.000.000 pts", locked: true },
+  { icon: "∞", name: "Leyenda", desc: "Supera 15.000 pts", locked: true },
 ];
 
 // ---------- Torneo ----------

@@ -89,4 +89,19 @@ export const engines: Record<EngineKey, EngineDef> = {
     },
     aLabel: "A · acelerar",
   },
+  "cometa-loca": {
+    Canvas: dynamic(() => import("./CometaLocaCanvas"), { ssr: false }),
+    mobileAspect: "4/3",
+    stats: ["lives", "level"],
+    sound: false,
+    touch: {
+      up: "hold",
+      down: "hold",
+      left: "hold",
+      right: "hold",
+      a: "hold",
+      b: "press",
+    },
+    aLabel: "A · disparar",
+  },
 };
