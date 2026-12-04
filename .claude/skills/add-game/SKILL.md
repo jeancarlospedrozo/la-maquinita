@@ -62,14 +62,14 @@ Tell the user which phase you are running and why, in one line.
 1. `git status`: the tree must be clean (Spec Kit creates the feature branch). If not, stop and
    ask the user to commit or stash.
 2. Read `CLAUDE.md`, `.specify/memory/constitution.md`,
-   `specs/002-arkanoid-integration/contracts/engine.md`,
+   the newest engine contract (the highest-numbered `specs/*/contracts/engine.md`; today
+   `specs/006-la-culebrita-integration/contracts/engine.md`, v2.1),
    `specs/004-game-leaderboard/contracts/leaderboard-seam.md` and
    `specs/004-game-leaderboard/contracts/database-functions.md`.
 3. Read the current code of the seams the game plugs into: `components/game/engines.ts`,
    `components/game/LadrillazoCanvas.tsx`, `lib/games/ladrillazo/index.ts`, the `Game` type and
    the Ladrillazo entry in `lib/data.ts`, and the `leaderboard_games` part of the newest
-   migration in `supabase/migrations/`. The contract may have been generalized since 002: the
-   code wins over the 002 doc.
+   migration in `supabase/migrations/`. The code wins over the contract doc if they differ.
 
 ## Phase 2 — Source
 
@@ -127,7 +127,7 @@ Compose the feature description below (Spanish or English, as the user writes) a
 [add-game] Integrar <Nombre> (<slug>) como juego real con leaderboard.
 Origen: <references/<name>/ | diseño original: resumen>.
 Catálogo: <actualizar la entrada demo "<X>" | nueva entrada> en lib/data.ts, categoría <C>.
-Motor: puerto a lib/games/<slug>/ con el contrato de motor de 002; <encaja tal cual |
+Motor: puerto a lib/games/<slug>/ con el contrato de motor vigente (<versión>); <encaja tal cual |
 generalizar el contrato: lista>. Campo lógico <W×H> (<aspecto>).
 Controles (≤ 3 filas): <filas>; táctil: <frase>; cruceta: <vertical sí/no, B sí/no>.
 Puntuación: <reglas>; max_score <N> (<razonamiento>), score_step <S>.
