@@ -18,18 +18,7 @@ export type Shape = number[][];
 export type Board = number[][];
 export type Piece = { type: number; shape: Shape; x: number; y: number };
 
-/** Colores por índice de pieza (1–8), a partir de los tokens del portal. */
-export const COLORS: (string | null)[] = [
-  null,
-  "#00E5FF", // I · cyan
-  "#FFD60A", // O · gold
-  "#FF2E88", // T · pink
-  "#39FF14", // S · lime
-  "#FF3B3B", // Z · danger
-  "#4D7CFF", // J
-  "#FF9F1C", // L
-  "#A59FC7", // tuerca · muted
-];
+// Colores por índice de pieza: en skins.ts, uno por aspecto (specs/008-game-skins).
 
 /** Índice de la tuerca: anillo 3×3 con el centro vacío. */
 export const NUT = 8;

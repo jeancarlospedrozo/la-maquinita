@@ -71,17 +71,7 @@ export const MAX_DELTA = 100;
 /** Giros que pueden esperar a la vez. */
 export const MAX_TURNS = 2;
 
-// Colores: solo tokens del portal (app/globals.css) y blanco; las sombras y brillos son capas
-// translúcidas (constitución, principio II).
-export const INK = "#0B0B1A";
-export const LINE = "#2A2347";
-export const LIME = "#39FF14";
-export const PINK = "#FF2E88";
-export const GOLD = "#FFD60A";
-export const DANGER = "#FF3B3B";
-export const WHITE = "#FFFFFF";
-export const SHADE = "rgba(0,0,0,0.3)";
-export const HIGHLIGHT = "rgba(255,255,255,0.12)";
+// Colores: en skins.ts, uno por aspecto (specs/008-game-skins).
 
 /**
  * Fruta original en pixel art de 8×8 (una baya con hoja): `.` vacío, `b` cuerpo, `s` sombra,

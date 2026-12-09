@@ -45,10 +45,12 @@ The three required skins:
 5. Each engine folder `lib/games/<slug>/`: every colour constant, `fillStyle`/`strokeStyle`
    literal, `shadowBlur`/`shadowColor`, `globalAlpha` flash and sprite use. Grep for `#[0-9a-fA-F]`,
    `rgb`, `hsl`, `fillStyle`, `strokeStyle`, `shadow`, `drawImage`.
-6. A skins contract, if one exists: `specs/*/contracts/skins.md` (highest-numbered wins). It
-   replaces the provisional contract below; say which one you audited against.
+6. The skins contract: `specs/008-game-skins/contracts/skins.md` (v2.2), or a higher-numbered
+   `specs/*/contracts/skins.md` if one exists, with its palette values in the same feature's
+   `palettes.md`. It replaces the provisional contract below; say which one you audited
+   against.
 
-## Provisional skins contract (until `contracts/skins.md` exists)
+## Provisional skins contract (only if no `contracts/skins.md` exists)
 
 - `SkinKey = "clasico" | "neon" | "retro"` lives in `lib/games/engine.ts`; `clasico` is the
   default. More skins are allowed; these three are the minimum.

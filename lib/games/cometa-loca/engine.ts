@@ -1,10 +1,15 @@
 // Motor de Cometa Loca: juego original de esquivar y disparar, sin React y sin efectos al
 // importar. Se crea con createCometaLocaEngine() dentro de un efecto y se libera con destroy().
 // No dibuja texto: pausa, fin de partida y marcadores son del portal.
-// Contrato: specs/006-la-culebrita-integration/contracts/engine.md (v2.1) y
+// Contrato: specs/008-game-skins/contracts/skins.md (v2.2) y
 // specs/007-cometa-loca-integration/contracts/engine-entry.md
 
-import type { EngineEvents, EngineHandle, EngineInput } from "../engine";
+import type {
+  EngineEvents,
+  EngineHandle,
+  EngineInput,
+  EngineOptions,
+} from "../engine";
 import {
   ASTEROID_HP,
   ASTEROID_POINTS,
@@ -14,20 +19,13 @@ import {
   buildWave,
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
-  CYAN,
-  DANGER,
   ENDING_MS,
   fallSpeed,
   FIRE_INTERVAL_MS,
   GAUGE_MAX,
-  GOLD,
-  INK,
-  LIME,
-  LINE,
   MAX_DELTA,
   MAX_SHOTS,
   multiplier,
-  PINK,
   RECOVERY_MS,
   SCRAP_PICKUP,
   SCRAP_POINTS,
@@ -48,13 +46,12 @@ import {
   SIM_STEP_MS,
   type SpawnEvent,
   START_LIVES,
-  VIOLET,
   WAVE_MS,
   waveBonus,
   WAVES,
-  WHITE,
   WIN_LIFE_BONUS,
 } from "./rules";
+import { SKINS } from "./skins";
 
 const PREVENT_KEYS = [
   "ArrowUp",
@@ -88,7 +85,8 @@ type Asteroid = {
   shape: number[];
   angle: number;
   spin: number;
-  color: string;
+  /** Índice en `pal.asteroids` (0 o 1), elegido al aparecer. */
+  color: 0 | 1;
   /** Ángulos de las grietas, una por impacto recibido. */
   cracks: number[];
 };
@@ -96,9 +94,9 @@ type Scrap = { x: number; y: number; vy: number; angle: number };
 type Star = { x: number; y: number; layer: number };
 
 const STAR_LAYERS = [
-  { count: 40, speed: 12, size: 1, alpha: 0.25 },
-  { count: 30, speed: 24, size: 1.5, alpha: 0.45 },
-  { count: 20, speed: 48, size: 2, alpha: 0.8 },
+  { count: 40, speed: 12, size: 1 },
+  { count: 30, speed: 24, size: 1.5 },
+  { count: 20, speed: 48, size: 2 },
 ];
 
 const dist = (ax: number, ay: number, bx: number, by: number) =>
@@ -107,9 +105,12 @@ const dist = (ax: number, ay: number, bx: number, by: number) =>
 export function createCometaLocaEngine(
   canvas: HTMLCanvasElement,
   events: EngineEvents,
+  options: EngineOptions = {},
 ): EngineHandle {
   // Sin recursos que cargar: no necesita `options.assetBase`.
   const ctx = canvas.getContext("2d");
+  /** Paleta del aspecto activo; setSkin() la cambia. */
+  let pal = SKINS[options.skin ?? "clasico"];
   const motion =
     typeof window.matchMedia === "function"
       ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -253,7 +254,7 @@ export function createCometaLocaEngine(
       shape: Array.from({ length: 9 }, () => 0.75 + Math.random() * 0.25),
       angle: Math.random() * Math.PI * 2,
       spin: (0.3 + Math.random() * 0.5) * (Math.random() < 0.5 ? -1 : 1),
-      color: Math.random() < 0.5 ? CYAN : VIOLET,
+      color: Math.random() < 0.5 ? 0 : 1,
       cracks: [],
     });
   }
@@ -443,8 +444,9 @@ export function createCometaLocaEngine(
     if (!ctx) return;
     for (const star of stars) {
       const l = STAR_LAYERS[star.layer];
-      ctx.globalAlpha = l.alpha;
-      ctx.fillStyle = WHITE;
+      const look = pal.stars[star.layer];
+      ctx.globalAlpha = look.alpha;
+      ctx.fillStyle = look.color;
       ctx.fillRect(star.x, star.y, l.size, l.size);
     }
     ctx.globalAlpha = 1;
@@ -464,16 +466,19 @@ export function createCometaLocaEngine(
       else ctx.lineTo(px, py);
     });
     ctx.closePath();
-    ctx.globalAlpha = 0.18;
-    ctx.fillStyle = a.color;
-    ctx.fill();
+    const color = pal.asteroids[a.color];
+    if (pal.asteroidFillAlpha > 0) {
+      ctx.globalAlpha = pal.asteroidFillAlpha;
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
     ctx.globalAlpha = 1;
-    glow(a.color, 12);
-    ctx.strokeStyle = a.color;
+    glow(color, pal.glow.asteroid);
+    ctx.strokeStyle = color;
     ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.shadowBlur = 0;
-    ctx.globalAlpha = 0.8;
+    ctx.globalAlpha = pal.crackAlpha;
     ctx.lineWidth = 2;
     for (const c of a.cracks) {
       ctx.beginPath();
@@ -493,8 +498,8 @@ export function createCometaLocaEngine(
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(p.angle);
-    glow(GOLD, 10);
-    ctx.fillStyle = GOLD;
+    glow(pal.scrap, pal.glow.scrap);
+    ctx.fillStyle = pal.scrap;
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
       const t = (i / 6) * Math.PI * 2;
@@ -506,7 +511,7 @@ export function createCometaLocaEngine(
     ctx.closePath();
     ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = INK;
+    ctx.fillStyle = pal.scrapHole;
     ctx.beginPath();
     ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
     ctx.fill();
@@ -519,14 +524,15 @@ export function createCometaLocaEngine(
     ctx.save();
     ctx.globalAlpha = alpha;
     // Llama del motor (fija).
-    ctx.fillStyle = CYAN;
+    if (pal.glow.flame > 0) glow(pal.flame, pal.glow.flame);
+    ctx.fillStyle = pal.flame;
     ctx.beginPath();
     ctx.moveTo(x - 6, y + 18);
     ctx.lineTo(x + 6, y + 18);
     ctx.lineTo(x, y + 30);
     ctx.closePath();
     ctx.fill();
-    glow(color, 16);
+    glow(color, pal.glow.ship);
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.moveTo(x, y - 20);
@@ -544,11 +550,11 @@ export function createCometaLocaEngine(
     if (ending) {
       const elapsed = Math.min(ENDING_MS, ENDING_MS - ending.left);
       if (ending.won) {
-        drawShip(rm || blinkOn(elapsed) ? GOLD : PINK);
+        drawShip(rm || blinkOn(elapsed) ? pal.winFlash[0] : pal.winFlash[1]);
         return;
       }
       if (rm) {
-        drawShip(DANGER);
+        drawShip(pal.burstStill);
         return;
       }
       // Estallido en rojo: líneas que se alejan y se apagan.
@@ -556,8 +562,8 @@ export function createCometaLocaEngine(
       const d = 10 + k * 70;
       ctx.save();
       ctx.globalAlpha = 1 - k;
-      glow(DANGER, 14);
-      ctx.strokeStyle = DANGER;
+      glow(pal.burst, pal.glow.burst);
+      ctx.strokeStyle = pal.burst;
       ctx.lineWidth = 3;
       for (let i = 0; i < 12; i++) {
         const t = (i / 12) * Math.PI * 2;
@@ -573,25 +579,27 @@ export function createCometaLocaEngine(
       return;
     }
     if (ship.recoveryLeft > 0) {
-      if (rm) drawShip(PINK, 0.5);
-      else if (blinkOn(ship.recoveryLeft)) drawShip(PINK);
+      if (rm) drawShip(pal.ship, 0.5);
+      else if (blinkOn(ship.recoveryLeft)) drawShip(pal.ship);
       return;
     }
-    drawShip(PINK);
+    drawShip(pal.ship);
   }
 
   function drawShield() {
     if (!ctx || shieldLeft <= 0) return;
     const alpha = Math.min(1, shieldLeft / SHIELD_FADE_MS);
     ctx.save();
-    ctx.globalAlpha = alpha * 0.12;
-    ctx.fillStyle = CYAN;
     ctx.beginPath();
     ctx.arc(ship.x, ship.y, SHIELD_RADIUS, 0, Math.PI * 2);
-    ctx.fill();
+    if (pal.shieldFillAlpha > 0) {
+      ctx.globalAlpha = alpha * pal.shieldFillAlpha;
+      ctx.fillStyle = pal.shield;
+      ctx.fill();
+    }
     ctx.globalAlpha = alpha;
-    glow(CYAN, 18);
-    ctx.strokeStyle = CYAN;
+    glow(pal.shield, pal.glow.shield);
+    ctx.strokeStyle = pal.shield;
     ctx.lineWidth = 3;
     ctx.stroke();
     ctx.restore();
@@ -603,8 +611,8 @@ export function createCometaLocaEngine(
     const lit = multiplier(chain);
     for (let i = 0; i < 5; i++) {
       ctx.save();
-      if (i < lit) glow(GOLD, 8);
-      ctx.fillStyle = i < lit ? GOLD : LINE;
+      if (i < lit) glow(pal.multOn, pal.glow.multOn);
+      ctx.fillStyle = i < lit ? pal.multOn : pal.off;
       ctx.beginPath();
       ctx.arc(22 + i * 16, 22, 5, 0, Math.PI * 2);
       ctx.fill();
@@ -614,8 +622,8 @@ export function createCometaLocaEngine(
     for (let i = 0; i < GAUGE_MAX; i++) {
       const x = CANVAS_WIDTH - 22 - (GAUGE_MAX - i) * 20 + 4;
       ctx.save();
-      if (full) glow(CYAN, 10);
-      ctx.fillStyle = i < gauge ? CYAN : LINE;
+      if (full) glow(pal.gaugeOn, pal.glow.gaugeFull);
+      ctx.fillStyle = i < gauge ? pal.gaugeOn : pal.off;
       ctx.fillRect(x, 18, 16, 8);
       ctx.restore();
     }
@@ -623,18 +631,18 @@ export function createCometaLocaEngine(
 
   function draw() {
     if (!ctx) return;
-    ctx.fillStyle = INK;
+    ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     drawStars();
     if (phase === "idle") {
-      drawShip(PINK);
+      drawShip(pal.ship);
       return;
     }
     for (const p of scrap) drawScrap(p);
     for (const a of asteroids) drawAsteroid(a);
     ctx.save();
-    glow(LIME, 8);
-    ctx.fillStyle = LIME;
+    glow(pal.shot, pal.glow.shot);
+    ctx.fillStyle = pal.shot;
     for (const shot of shots) ctx.fillRect(shot.x - 2, shot.y, 4, SHOT_LENGTH);
     ctx.restore();
     drawShield();
@@ -697,6 +705,9 @@ export function createCometaLocaEngine(
         return;
       }
       if (isActive() && input !== "b") touchHeld.add(input);
+    },
+    setSkin(skin) {
+      pal = SKINS[skin];
     },
     setMuted() {
       // Juego silencioso.

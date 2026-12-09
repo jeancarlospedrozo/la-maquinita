@@ -9,6 +9,7 @@ import type {
   EngineKey,
   EnginePhase,
   EngineStats,
+  SkinKey,
 } from "@/lib/games/engine";
 import LadrillazoNotice from "./LadrillazoNotice";
 
@@ -16,13 +17,15 @@ import LadrillazoNotice from "./LadrillazoNotice";
  * Motores reales disponibles para la pantalla de juego. Cada uno se carga solo en el navegador y
  * solo en la pantalla de su juego, y declara la forma de su pantalla, sus marcadores, si tiene
  * sonido, su cruceta táctil y sus avisos.
- * Contrato: specs/006-la-culebrita-integration/contracts/engine.md
+ * Contrato: specs/008-game-skins/contracts/skins.md (v2.2)
  */
 
 export type { EngineKey };
 
 export type EngineCanvasProps = {
   events: EngineEvents;
+  /** Aspecto con el que se crea el motor; al cambiar, el lienzo llama a `setSkin`. */
+  skin: SkinKey;
   onHandle(handle: EngineHandle | null): void;
 };
 

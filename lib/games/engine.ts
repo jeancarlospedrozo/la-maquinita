@@ -1,10 +1,19 @@
 // Contrato común de los motores de juego ↔ pantalla de juego.
-// Contrato: specs/006-la-culebrita-integration/contracts/engine.md (v2.1, sustituye al de 005).
+// Contrato: specs/008-game-skins/contracts/skins.md (v2.2 = v2.1 de 006 + aspectos).
 // Solo tipos: sin imports ni efectos al importar.
 
 /** Motores reales registrados en components/game/engines.ts. */
 export type EngineKey =
   "ladrillazo" | "bloques-bravos" | "la-culebrita" | "cometa-loca";
+
+/** Aspectos (skins) de cada motor; "clasico" es el de siempre y el de por defecto. */
+export type SkinKey = "clasico" | "neon" | "retro";
+
+/** Opciones comunes al crear un motor. */
+export type EngineOptions = {
+  /** Aspecto inicial; por defecto "clasico". */
+  skin?: SkinKey;
+};
 
 /** Entradas con nombre que envía la cruceta táctil. */
 export type EngineInput = "left" | "right" | "up" | "down" | "a" | "b";
@@ -49,6 +58,8 @@ export type EngineHandle = {
   /** Botón mantenido (inicio y fin) desde la cruceta táctil. */
   hold(input: EngineInput, down: boolean): void;
   setMuted(muted: boolean): void;
+  /** Cambia la paleta activa; se ve desde el siguiente fotograma. No cambia el estado de la partida. */
+  setSkin(skin: SkinKey): void;
   /** Tras onError: vuelve a cargar los recursos. Sin recursos, no hace nada. */
   retryAssets(): void;
   /** Para el bucle, quita todos los listeners y los sonidos. Idempotente. */

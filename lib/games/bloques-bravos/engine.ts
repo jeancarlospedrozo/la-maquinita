@@ -1,13 +1,17 @@
 // Motor de Bloques Bravos: lógica portada de references/tetris/game.js, sin React y sin efectos
 // al importar. Se crea con createBloquesBravosEngine() dentro de un efecto y se libera con
 // destroy(). No dibuja texto: pausa, fin de partida y marcadores son del portal.
-// Contrato: specs/005-bloques-bravos-integration/contracts/engine.md
+// Contrato: specs/008-game-skins/contracts/skins.md (v2.2)
 
-import type { EngineEvents, EngineHandle, EngineInput } from "../engine";
+import type {
+  EngineEvents,
+  EngineHandle,
+  EngineInput,
+  EngineOptions,
+} from "../engine";
 import {
   BLOCK,
   type Board,
-  COLORS,
   COLS,
   collide,
   createBoard,
@@ -15,12 +19,12 @@ import {
   KICKS,
   LINE_SCORES,
   MAX_SCORE,
-  NUT,
   type Piece,
   randomPiece,
   rotateCW,
   ROWS,
 } from "./pieces";
+import { SKINS } from "./skins";
 
 /** Lienzo lógico 3:4: tablero de 300×600 y columna lateral de 150 con la siguiente pieza. */
 export const CANVAS_WIDTH = 450;
@@ -29,11 +33,6 @@ export const CANVAS_HEIGHT = 600;
 const BOARD_WIDTH = COLS * BLOCK;
 const BOARD_HEIGHT = ROWS * BLOCK;
 const PREVIEW = { x: 315, y: 15, size: 120 };
-
-// Tokens del portal (app/globals.css).
-const BOARD_BG = "#0B0B1A"; // ink
-const SIDE_BG = "#06060F"; // deep
-const GRID = "#2A2347"; // line
 
 /** Paso máximo de tiempo por fotograma (ms): un parón nunca se simula de golpe. */
 const MAX_DELTA = 100;
@@ -57,9 +56,12 @@ type Stats = { score: number; lines: number; level: number };
 export function createBloquesBravosEngine(
   canvas: HTMLCanvasElement,
   events: EngineEvents,
+  options: EngineOptions = {},
 ): EngineHandle {
   // Sin recursos que cargar: no necesita `options.assetBase`.
   const ctx = canvas.getContext("2d");
+  /** Paleta del aspecto activo; setSkin() la cambia. */
+  let pal = SKINS[options.skin ?? "clasico"];
 
   // --- Estado de la partida ---
   let board: Board = createBoard();
@@ -276,6 +278,10 @@ export function createBloquesBravosEngine(
 
   // --- Dibujo (sin texto) ---
 
+  /**
+   * Un bloque en la casilla (x, y). `ghost` lo dibuja como la pieza fantasma; `glow` es el brillo
+   * (0 = ninguno).
+   */
   function drawBlock(
     x: number,
     y: number,
@@ -283,30 +289,57 @@ export function createBloquesBravosEngine(
     size: number,
     originX = 0,
     originY = 0,
-    alpha = 1,
+    ghost = false,
+    glow = 0,
   ) {
-    const color = COLORS[colorIndex];
-    if (!ctx || !color) return;
+    const color = pal.pieces[colorIndex];
+    const mark = pal.marks[colorIndex];
+    if (!ctx || !color || !mark) return;
     const px = originX + x * size;
     const py = originY + y * size;
-    ctx.globalAlpha = alpha;
+    if (ghost && pal.ghost.kind === "outline") {
+      ctx.strokeStyle = pal.ghost.color;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + 1.5, py + 1.5, size - 3, size - 3);
+      return;
+    }
+    ctx.globalAlpha = ghost && pal.ghost.kind === "alpha" ? pal.ghost.alpha : 1;
+    if (glow > 0) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = glow;
+    }
     ctx.fillStyle = color;
     ctx.fillRect(px + 1, py + 1, size - 2, size - 2);
-    ctx.fillStyle = "rgba(255,255,255,0.12)";
-    ctx.fillRect(px + 1, py + 1, size - 2, 4);
-    if (colorIndex === NUT) {
-      // Tuerca: rebaje circular decorativo.
-      ctx.fillStyle = "rgba(0,0,0,0.25)";
+    ctx.shadowBlur = 0;
+    if (pal.highlight) {
+      ctx.fillStyle = pal.highlight;
+      ctx.fillRect(px + 1, py + 1, size - 2, 4);
+    }
+    const cx = px + size / 2;
+    const cy = py + size / 2;
+    if (mark === "hole") {
+      // Tuerca: rebaje circular.
+      ctx.fillStyle = pal.nutRecess;
       ctx.beginPath();
-      ctx.arc(px + size / 2, py + size / 2, size * 0.18, 0, Math.PI * 2);
+      ctx.arc(cx, cy, size * 0.18, 0, Math.PI * 2);
       ctx.fill();
+    } else if (mark !== "none") {
+      // Marcas que distinguen piezas del mismo color.
+      ctx.fillStyle = pal.markColor;
+      if (mark === "band") {
+        const h = Math.round(size * 0.25);
+        ctx.fillRect(px + 4, cy - h / 2, size - 8, h);
+      } else {
+        const side = Math.round(size * (mark === "square" ? 0.4 : 0.2));
+        ctx.fillRect(cx - side / 2, cy - side / 2, side, side);
+      }
     }
     ctx.globalAlpha = 1;
   }
 
   function drawGrid() {
     if (!ctx) return;
-    ctx.strokeStyle = GRID;
+    ctx.strokeStyle = pal.grid;
     ctx.lineWidth = 0.5;
     for (let c = 1; c < COLS; c++) {
       ctx.beginPath();
@@ -324,7 +357,7 @@ export function createBloquesBravosEngine(
 
   function drawNext() {
     if (!ctx) return;
-    ctx.strokeStyle = GRID;
+    ctx.strokeStyle = pal.grid;
     ctx.lineWidth = 1;
     ctx.strokeRect(
       PREVIEW.x + 0.5,
@@ -337,17 +370,26 @@ export function createBloquesBravosEngine(
     const offY = Math.floor((4 - shape.length) / 2);
     for (let r = 0; r < shape.length; r++)
       for (let c = 0; c < shape[r].length; c++)
-        drawBlock(offX + c, offY + r, shape[r][c], BLOCK, PREVIEW.x, PREVIEW.y);
+        drawBlock(
+          offX + c,
+          offY + r,
+          shape[r][c],
+          BLOCK,
+          PREVIEW.x,
+          PREVIEW.y,
+          false,
+          pal.glowActive,
+        );
   }
 
   function draw() {
     if (!ctx) return;
-    ctx.fillStyle = BOARD_BG;
+    ctx.fillStyle = pal.boardBg;
     ctx.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
-    ctx.fillStyle = SIDE_BG;
+    ctx.fillStyle = pal.sideBg;
     ctx.fillRect(BOARD_WIDTH, 0, CANVAS_WIDTH - BOARD_WIDTH, CANVAS_HEIGHT);
     drawGrid();
-    ctx.strokeStyle = GRID;
+    ctx.strokeStyle = pal.grid;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(BOARD_WIDTH + 0.5, 0);
@@ -355,18 +397,28 @@ export function createBloquesBravosEngine(
     ctx.stroke();
 
     for (let r = 0; r < ROWS; r++)
-      for (let c = 0; c < COLS; c++) drawBlock(c, r, board[r][c], BLOCK);
+      for (let c = 0; c < COLS; c++)
+        drawBlock(c, r, board[r][c], BLOCK, 0, 0, false, pal.glowLocked);
 
     if (current) {
       const gy = ghostY();
       for (let r = 0; r < current.shape.length; r++)
         for (let c = 0; c < current.shape[r].length; c++) {
           const v = current.shape[r][c];
-          drawBlock(current.x + c, gy + r, v, BLOCK, 0, 0, 0.2);
+          drawBlock(current.x + c, gy + r, v, BLOCK, 0, 0, true);
         }
       for (let r = 0; r < current.shape.length; r++)
         for (let c = 0; c < current.shape[r].length; c++)
-          drawBlock(current.x + c, current.y + r, current.shape[r][c], BLOCK);
+          drawBlock(
+            current.x + c,
+            current.y + r,
+            current.shape[r][c],
+            BLOCK,
+            0,
+            0,
+            false,
+            pal.glowActive,
+          );
     }
     drawNext();
   }
@@ -453,6 +505,9 @@ export function createBloquesBravosEngine(
         moveTimer = MOVE_DELAY;
       }
       emitStats();
+    },
+    setSkin(skin) {
+      pal = SKINS[skin];
     },
     setMuted() {
       // Juego silencioso.

@@ -6,21 +6,31 @@ import {
   CANVAS_WIDTH,
   createCometaLocaEngine,
 } from "@/lib/games/cometa-loca";
+import type { EngineHandle } from "@/lib/games/engine";
 import type { EngineCanvasProps } from "./engines";
 
 /** Monta el motor de Cometa Loca en un canvas de 800×600 escalado por CSS. */
 export default function CometaLocaCanvas({
   events,
   onHandle,
+  skin,
 }: EngineCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Los callbacks se leen a través de refs para crear el motor una sola vez.
   const eventsRef = useRef(events);
   const onHandleRef = useRef(onHandle);
+  const skinRef = useRef(skin);
+  const handleRef = useRef<EngineHandle | null>(null);
   useEffect(() => {
     eventsRef.current = events;
     onHandleRef.current = onHandle;
   });
+
+  // El aspecto se cambia sin volver a crear el motor (contrato v2.2).
+  useEffect(() => {
+    skinRef.current = skin;
+    handleRef.current?.setSkin(skin);
+  }, [skin]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -33,10 +43,14 @@ export default function CometaLocaCanvas({
       onPhase: (p) => eventsRef.current.onPhase(p),
       onEnd: (r) => eventsRef.current.onEnd(r),
     };
-    const handle = createCometaLocaEngine(canvas, proxy);
+    const handle = createCometaLocaEngine(canvas, proxy, {
+      skin: skinRef.current,
+    });
+    handleRef.current = handle;
     onHandleRef.current(handle);
     return () => {
       handle.destroy();
+      handleRef.current = null;
       onHandleRef.current(null);
     };
   }, []);

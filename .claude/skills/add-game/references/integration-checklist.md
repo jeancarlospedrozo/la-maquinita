@@ -35,6 +35,13 @@ Example: `lib/games/ladrillazo/` (`levels.ts`, `sprites.ts`, `engine.ts`, `index
   cancels the loop, removes every listener and stops sounds. No event after `destroy()`.
 - Keep the gameplay logic as close to the reference as possible (port, don't redesign): same
   constants, maps, rules and scoring.
+- **Skins** (contract v2.2, `specs/008-game-skins/contracts/skins.md`): every colour, alpha and
+  glow lives in `lib/games/<slug>/skins.ts` as `SKINS: Record<SkinKey, Palette>` with
+  `clasico` (the game's own look, default), `neon` (brighter, glow) and `retro` (≤ 5 colours, no
+  glow, a flavour no other game uses). The factory takes `options.skin`, the handle implements
+  `setSkin(skin)` (swap the palette, never reload or reset the game), and no hex or `rgb(a)`
+  literal remains outside `skins.ts`. Run the `skin-designer` agent to propose and audit the
+  palettes.
 
 ## 2. Canvas wrapper — `components/game/<Name>Canvas.tsx`
 
@@ -43,6 +50,8 @@ Copy the pattern of `components/game/LadrillazoCanvas.tsx`:
 - `"use client"`, default export, props `EngineCanvasProps` from `./engines`.
 - Events and `onHandle` read through refs, engine created once in an effect with an empty
   dependency list, `handle.destroy()` and `onHandle(null)` in the cleanup.
+- The `skin` prop is passed as `options.skin` at creation (through a ref) and, when it changes,
+  to `handle.setSkin(skin)` in its own effect; the engine is never recreated for a skin.
 - `<canvas>` with the logical `width`/`height`, Spanish `aria-label` ("Juego <Nombre>"),
   `block size-full bg-black object-contain [image-rendering:pixelated]` (drop `pixelated` for
   vector-style games).

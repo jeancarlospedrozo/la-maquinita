@@ -124,5 +124,11 @@ already copies it to an offscreen canvas, `sprites.ts:50-59`; same origin, so pi
 Rejected: per-frame canvas `filter` (cost every frame, uneven Safari support, cannot hit an exact
 4-colour palette) and drawing shapes instead of sprites (loses the art and animated explosions).
 
+As implemented: Neón multiplies saturation ×1.25 and lightness ×1.1 on the whole sheet (paddle
+and ball included), then tints each row's brick and explosion frames toward its target colour,
+keeping the shading (`tintRect` in `sprites.ts`). Retro maps luminance with thresholds 40 / 100 /
+170, measured on the sheet (outlines < 40, brick bodies ≈ 72–154, silver ≈ 187), to
+`#4A5560` / `#8C99A6` / `#8C99A6` / `#E0E6EB`, so no sprite pixel takes the background colour.
+
 Checks: ball on Retro background ≈ 15:1; ball (16-px circle) vs bricks (64×32 rectangles) told
 apart by shape. Rows carry no game meaning (all bricks score 10).
