@@ -119,13 +119,4 @@ export function buildWave(wave: number, random: () => number): SpawnEvent[] {
   return events.sort((a, b) => a.at - b.at);
 }
 
-// --- Colores (reflejo de los tokens de app/globals.css) ---
-export const INK = "#0B0B1A";
-export const LINE = "#2A2347";
-export const PINK = "#FF2E88";
-export const CYAN = "#00E5FF";
-export const VIOLET = "#A59FC7";
-export const GOLD = "#FFD60A";
-export const LIME = "#39FF14";
-export const DANGER = "#FF3B3B";
-export const WHITE = "#FFFFFF";
+// Colores: en skins.ts, uno por aspecto (specs/008-game-skins).

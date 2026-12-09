@@ -21,6 +21,7 @@ import {
   type SubmitError,
 } from "@/lib/leaderboard";
 import { getLastInitials, setLastInitials } from "@/lib/player";
+import { useSkin } from "@/lib/skin";
 import type {
   EngineEvents,
   EngineHandle,
@@ -29,6 +30,7 @@ import type {
   EngineStats,
 } from "@/lib/games/engine";
 import { engines, type EngineDef, type EngineKey } from "./engines";
+import { SkinPicker } from "./SkinPicker";
 
 /**
  * Pantalla de juego (modo foco). Gestiona los estados del diseño:
@@ -110,6 +112,8 @@ export function GameScreen({
   const [enginePhase, setEnginePhase] = useState<EnginePhase>("idle");
   const [won, setWon] = useState(false);
   const Canvas = def?.Canvas ?? null;
+  // Aspecto del juego (solo juegos con motor); se recuerda por juego en este navegador.
+  const [skin, setSkin] = useSkin(slug);
   const credit = def?.credit;
   const Notice = def?.Notice;
   const hasSound = def?.sound ?? true;
@@ -291,6 +295,8 @@ export function GameScreen({
   // --- Teclado ---
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Elegir aspecto con el teclado nunca empieza ni reinicia una partida.
+      if ((e.target as Element | null)?.closest?.("[data-skin-picker]")) return;
       if (state === "start" && (e.key === "Enter" || e.key === " ")) {
         e.preventDefault();
         start();
@@ -386,6 +392,9 @@ export function GameScreen({
       onSave={saveRecord}
       onPickSlot={setCursor}
       slug={slug}
+      skinPicker={
+        def ? <SkinPicker value={skin} onChange={setSkin} /> : undefined
+      }
     />
   );
 
@@ -502,6 +511,7 @@ export function GameScreen({
             {Canvas ? (
               <div className="absolute inset-0">
                 <Canvas
+                  skin={skin}
                   events={engineEvents}
                   onHandle={(handle) => (engineRef.current = handle)}
                 />
@@ -688,6 +698,8 @@ function Overlay(p: {
   onRestart: () => void;
   onSave: () => void;
   onPickSlot: (i: number) => void;
+  /** Selector de aspecto (solo juegos con motor), en las pantallas de inicio y de fin. */
+  skinPicker?: ReactNode;
 }) {
   const base =
     "absolute inset-0 flex flex-col items-center justify-center text-center px-4";
@@ -745,24 +757,29 @@ function Overlay(p: {
         </div>
       );
     case "start":
+      // Toda la pantalla empieza la partida (capa de fondo); el selector de aspecto va encima y
+      // no puede estar dentro de un botón.
       return (
-        <button
-          type="button"
-          onClick={p.onStart}
-          className={`${base} gap-7 bg-deep/60`}
-        >
-          <span className="lm-neon-pink font-pixel text-[32px] leading-none uppercase lg:text-[56px]">
+        <div className={`${base} gap-7 bg-deep/60`}>
+          <button
+            type="button"
+            onClick={p.onStart}
+            aria-label="PRESS START"
+            className="absolute inset-0"
+          />
+          <span className="lm-neon-pink pointer-events-none relative font-pixel text-[32px] leading-none uppercase lg:text-[56px]">
             {p.name}
           </span>
-          <Blink className="font-pixel text-lg text-gold lg:text-[26px]">
+          <Blink className="pointer-events-none relative font-pixel text-lg text-gold lg:text-[26px]">
             PRESS START
           </Blink>
           {p.recordLine && (
-            <span className="font-mono text-xs text-muted lg:text-sm">
+            <span className="pointer-events-none relative font-mono text-xs text-muted lg:text-sm">
               {p.recordLine}
             </span>
           )}
-        </button>
+          {p.skinPicker && <div className="relative">{p.skinPicker}</div>}
+        </div>
       );
     case "pause":
       return (
@@ -797,8 +814,11 @@ function Overlay(p: {
         </div>
       );
     case "over": {
+      // Con el selector de aspecto, en móvil se juntan los elementos para que todo quepa.
       return (
-        <div className={`${base} gap-5 bg-deep/[.85]`}>
+        <div
+          className={`${base} bg-deep/[.85] ${p.skinPicker ? "gap-2 lg:gap-5" : "gap-5"}`}
+        >
           {p.won ? (
             <span
               className="font-pixel text-[40px] text-lime lg:text-[64px]"
@@ -849,6 +869,7 @@ function Overlay(p: {
               Salir
             </Link>
           </div>
+          {p.skinPicker}
           <Blink className="font-pixel text-sm text-gold">
             INSERT COIN TO CONTINUE
           </Blink>

@@ -63,7 +63,9 @@ Tell the user which phase you are running and why, in one line.
    ask the user to commit or stash.
 2. Read `CLAUDE.md`, `.specify/memory/constitution.md`,
    the newest engine contract (the highest-numbered `specs/*/contracts/engine.md`; today
-   `specs/006-la-culebrita-integration/contracts/engine.md`, v2.1),
+   `specs/006-la-culebrita-integration/contracts/engine.md`, v2.1) and its skins addition
+   (`specs/008-game-skins/contracts/skins.md`, v2.2: every engine ships `clasico`, `neon` and
+   `retro`),
    `specs/004-game-leaderboard/contracts/leaderboard-seam.md` and
    `specs/004-game-leaderboard/contracts/database-functions.md`.
 3. Read the current code of the seams the game plugs into: the shared engine types in

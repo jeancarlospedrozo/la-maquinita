@@ -1,12 +1,14 @@
 // Motor de Ladrillazo: lógica portada de references/arkanoid/src/game.js, sin React y sin efectos
 // al importar. Se crea con createLadrillazoEngine() dentro de un efecto y se libera con destroy().
-// Contrato: specs/005-bloques-bravos-integration/contracts/engine.md
+// Contrato: specs/008-game-skins/contracts/skins.md (v2.2)
 
 import type {
   EngineEvents,
   EngineHandle,
+  EngineOptions,
   EnginePhase,
   EngineStats,
+  SkinKey,
 } from "../engine";
 import {
   BALL_SIZE,
@@ -28,7 +30,9 @@ import {
   PADDLE,
   PADDLE_SPEED,
 } from "./levels";
+import { SKINS } from "./skins";
 import {
+  deriveSheet,
   drawFrame,
   drawSprite,
   EXPLOSION_DURATION,
@@ -53,13 +57,33 @@ const TAP_MAX_MS = 300;
 export function createLadrillazoEngine(
   canvas: HTMLCanvasElement,
   events: EngineEvents,
-  options: { assetBase?: string } = {},
+  options: EngineOptions & { assetBase?: string } = {},
 ): EngineHandle {
   const assetBase = options.assetBase ?? "/games/ladrillazo";
   const ctx = canvas.getContext("2d");
+  /** Aspecto activo y su paleta; setSkin() los cambia. */
+  let skin: SkinKey = options.skin ?? "clasico";
+  let pal = SKINS[skin];
 
   // --- Recursos ---
+  /** Hoja original tal como se cargó. */
   let sheet: Spritesheet | null = null;
+  /** Hojas recoloreadas por aspecto, hechas una sola vez. */
+  const derived = new Map<SkinKey, Spritesheet>();
+
+  /** Hoja del aspecto activo; si no se pudo recolorear, la original. */
+  function activeSheet(original: Spritesheet): Spritesheet {
+    let result = derived.get(skin);
+    if (!result) {
+      try {
+        result = deriveSheet(original, pal.sheet);
+      } catch {
+        result = original;
+      }
+      derived.set(skin, result);
+    }
+    return result;
+  }
   let loading = false;
   const bounceSound = new Audio(`${assetBase}/ball-bounce.mp3`);
   const breakSound = new Audio(`${assetBase}/break-sound.mp3`);
@@ -321,23 +345,27 @@ export function createLadrillazoEngine(
 
   function draw() {
     if (!ctx) return;
-    ctx.clearRect(0, 0, FIELD_WIDTH, FIELD_HEIGHT);
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, FIELD_WIDTH, FIELD_HEIGHT);
     if (!sheet) return;
+    const art = activeSheet(sheet);
     ctx.imageSmoothingEnabled = false;
 
     for (const block of blocks) {
-      if (block.alive)
-        drawSprite(
-          ctx,
-          sheet,
-          `block_${block.color}`,
-          block.x,
-          block.y,
-          block.w,
-          block.h,
-        );
+      if (!block.alive) continue;
+      setGlow(pal.rowGlow[block.color]);
+      drawSprite(
+        ctx,
+        art,
+        `block_${block.color}`,
+        block.x,
+        block.y,
+        block.w,
+        block.h,
+      );
     }
     for (const e of explosions) {
+      setGlow(pal.rowGlow[e.color]);
       const frames = EXPLOSION_FRAMES[e.color];
       const f =
         frames[
@@ -346,10 +374,20 @@ export function createLadrillazoEngine(
             Math.floor((e.elapsed / EXPLOSION_DURATION) * frames.length),
           )
         ];
-      drawFrame(ctx, sheet, f, e.x, e.y, BLOCK_WIDTH, BLOCK_HEIGHT);
+      drawFrame(ctx, art, f, e.x, e.y, BLOCK_WIDTH, BLOCK_HEIGHT);
     }
-    drawSprite(ctx, sheet, "paddle", paddle.x, paddle.y, paddle.w, paddle.h);
-    drawSprite(ctx, sheet, "ball", ball.x, ball.y, ball.size, ball.size);
+    setGlow(pal.paddleGlow);
+    drawSprite(ctx, art, "paddle", paddle.x, paddle.y, paddle.w, paddle.h);
+    setGlow(pal.ballGlow);
+    drawSprite(ctx, art, "ball", ball.x, ball.y, ball.size, ball.size);
+    ctx.shadowBlur = 0;
+  }
+
+  /** Brillo del próximo sprite; blur 0 = sin brillo. */
+  function setGlow(glow: { blur: number; color: string }) {
+    if (!ctx) return;
+    ctx.shadowBlur = glow.blur;
+    if (glow.blur > 0) ctx.shadowColor = glow.color;
   }
 
   function loop(time: number) {
@@ -496,6 +534,10 @@ export function createLadrillazoEngine(
       else if (input === "right") holdRight = down;
       else return;
       touchDirection = ((holdRight ? 1 : 0) - (holdLeft ? 1 : 0)) as -1 | 0 | 1;
+    },
+    setSkin(next) {
+      skin = next;
+      pal = SKINS[next];
     },
     setMuted(value) {
       muted = value;

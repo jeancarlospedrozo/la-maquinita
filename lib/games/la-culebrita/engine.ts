@@ -1,9 +1,14 @@
 // Motor de La Culebrita: juego original de serpiente, sin React y sin efectos al importar. Se crea
 // con createLaCulebritaEngine() dentro de un efecto y se libera con destroy(). No dibuja texto:
 // pausa, fin de partida y marcadores son del portal.
-// Contrato: specs/006-la-culebrita-integration/contracts/engine.md
+// Contrato: specs/008-game-skins/contracts/skins.md (v2.2)
 
-import type { EngineEvents, EngineHandle, EngineInput } from "../engine";
+import type {
+  EngineEvents,
+  EngineHandle,
+  EngineInput,
+  EngineOptions,
+} from "../engine";
 import {
   BLINK_PERIOD_MS,
   CANVAS_HEIGHT,
@@ -14,7 +19,6 @@ import {
   cellX,
   cellY,
   COLS,
-  DANGER,
   type Dir,
   DIR_VECTORS,
   ENDING_MS,
@@ -22,26 +26,19 @@ import {
   FRUIT_PIXEL,
   fruitPoints,
   FRUITS_PER_LEVEL,
-  GOLD,
   GOLDEN_BLINK_MS,
   GOLDEN_MS,
   GOLDEN_POINTS,
-  HIGHLIGHT,
-  INK,
   levelFor,
-  LIME,
-  LINE,
   MAX_DELTA,
   MAX_TURNS,
   OPPOSITE,
-  PINK,
   ROWS,
-  SHADE,
   START_CELLS,
   START_DIR,
   stepMsFor,
-  WHITE,
 } from "./rules";
+import { SKINS } from "./skins";
 
 const PREVENT_KEYS = [
   "ArrowUp",
@@ -68,9 +65,12 @@ type Stats = { score: number; level: number };
 export function createLaCulebritaEngine(
   canvas: HTMLCanvasElement,
   events: EngineEvents,
+  options: EngineOptions = {},
 ): EngineHandle {
   // Sin recursos que cargar: no necesita `options.assetBase`.
   const ctx = canvas.getContext("2d");
+  /** Paleta del aspecto activo; setSkin() la cambia. */
+  let pal = SKINS[options.skin ?? "clasico"];
   const motion =
     typeof window.matchMedia === "function"
       ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -275,7 +275,7 @@ export function createLaCulebritaEngine(
 
   function drawGrid() {
     if (!ctx) return;
-    ctx.strokeStyle = LINE;
+    ctx.strokeStyle = pal.grid;
     ctx.lineWidth = 0.5;
     ctx.beginPath();
     for (let c = 1; c < COLS; c++) {
@@ -294,15 +294,17 @@ export function createLaCulebritaEngine(
     const ox = cellX(cell) * CELL;
     const oy = cellY(cell) * CELL;
     // Halo suave bajo la fruta.
-    ctx.save();
-    ctx.globalAlpha *= 0.35;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = glow;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(ox + CELL / 2, oy + CELL / 2 + 3, CELL * 0.32, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    if (pal.haloAlpha > 0) {
+      ctx.save();
+      ctx.globalAlpha *= pal.haloAlpha;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = glow;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(ox + CELL / 2, oy + CELL / 2 + 3, CELL * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
     for (let r = 0; r < FRUIT_BITMAP.length; r++) {
       const row = FRUIT_BITMAP[r];
       for (let c = 0; c < row.length; c++) {
@@ -310,10 +312,10 @@ export function createLaCulebritaEngine(
         if (ch === ".") continue;
         const px = ox + c * FRUIT_PIXEL;
         const py = oy + r * FRUIT_PIXEL;
-        ctx.fillStyle = ch === "l" ? LIME : ch === "w" ? WHITE : color;
+        ctx.fillStyle = ch === "l" ? pal.leaf : ch === "w" ? pal.white : color;
         ctx.fillRect(px, py, FRUIT_PIXEL, FRUIT_PIXEL);
         if (ch === "s") {
-          ctx.fillStyle = SHADE;
+          ctx.fillStyle = pal.fruitShade;
           ctx.fillRect(px, py, FRUIT_PIXEL, FRUIT_PIXEL);
         }
       }
@@ -329,11 +331,22 @@ export function createLaCulebritaEngine(
     }
     ctx.save();
     ctx.globalAlpha = alpha;
-    drawFruit(golden.cell, GOLD, 18);
+    drawFruit(golden.cell, pal.golden, pal.glow.golden);
+    if (pal.goldenFrame) {
+      // Marco de 1 px: distingue la dorada de la normal cuando comparten color.
+      ctx.strokeStyle = pal.goldenFrame;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(
+        cellX(golden.cell) * CELL + 0.5,
+        cellY(golden.cell) * CELL + 0.5,
+        CELL - 1,
+        CELL - 1,
+      );
+    }
     // Destello blanco en forma de cruz.
     const sx = cellX(golden.cell) * CELL + CELL - 8;
     const sy = cellY(golden.cell) * CELL + 8;
-    ctx.fillStyle = WHITE;
+    ctx.fillStyle = pal.white;
     ctx.fillRect(sx - 1, sy - 5, 2, 10);
     ctx.fillRect(sx - 5, sy - 1, 10, 2);
     ctx.restore();
@@ -343,17 +356,13 @@ export function createLaCulebritaEngine(
     if (!ctx) return;
     const elapsed = ending ? ENDING_MS - ending.left : 0;
     const flash = ending && (reduced() || blinkOn(elapsed));
-    const bodyColor = ending?.won && flash ? GOLD : LIME;
-    const headColor = ending
-      ? flash
-        ? ending.won
-          ? GOLD
-          : DANGER
-        : LIME
-      : LIME;
+    const bodyColor = ending?.won && flash ? pal.winFlash : pal.body;
+    const headColor =
+      ending && flash ? (ending.won ? pal.winFlash : pal.loseHead) : pal.head;
 
+    // El cuerpo es un solo trazado relleno una vez, así su brillo (si lo hay) cuesta una sombra.
+    const body = new Path2D();
     // Puentes entre segmentos (de centro a centro) para que el cuerpo sea un tubo.
-    ctx.fillStyle = bodyColor;
     for (let i = 0; i < snake.length - 1; i++) {
       const ax = cellX(snake[i]);
       const ay = cellY(snake[i]);
@@ -363,32 +372,40 @@ export function createLaCulebritaEngine(
       const y = Math.min(ay, by) * CELL + (ay === by ? 3 : CELL / 2);
       const w = ax === bx ? CELL - 6 : CELL;
       const h = ay === by ? CELL - 6 : CELL;
-      ctx.fillRect(x, y, w, h);
+      body.rect(x, y, w, h);
     }
     for (let i = snake.length - 1; i >= 1; i--) {
       const x = cellX(snake[i]) * CELL;
       const y = cellY(snake[i]) * CELL;
-      ctx.fillStyle = bodyColor;
-      ctx.beginPath();
-      ctx.roundRect(x + 3, y + 3, CELL - 6, CELL - 6, 9);
-      ctx.fill();
+      body.roundRect(x + 3, y + 3, CELL - 6, CELL - 6, 9);
     }
+    ctx.save();
+    const bodyGlow = ending?.won && flash ? pal.glow.winFlash : pal.glow.body;
+    if (bodyGlow > 0) {
+      ctx.shadowColor = bodyColor;
+      ctx.shadowBlur = bodyGlow;
+    }
+    ctx.fillStyle = bodyColor;
+    ctx.fill(body);
+    ctx.restore();
     // Brillo a lo largo del cuerpo.
-    ctx.fillStyle = HIGHLIGHT;
-    for (let i = 1; i < snake.length; i++)
-      ctx.fillRect(
-        cellX(snake[i]) * CELL + 8,
-        cellY(snake[i]) * CELL + 7,
-        CELL - 16,
-        4,
-      );
+    if (pal.highlight) {
+      ctx.fillStyle = pal.highlight;
+      for (let i = 1; i < snake.length; i++)
+        ctx.fillRect(
+          cellX(snake[i]) * CELL + 8,
+          cellY(snake[i]) * CELL + 7,
+          CELL - 16,
+          4,
+        );
+    }
 
     // Cabeza, con halo y ojos hacia donde mira.
     const hx = cellX(snake[0]) * CELL;
     const hy = cellY(snake[0]) * CELL;
     ctx.save();
     ctx.shadowColor = headColor;
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = pal.glow.head;
     ctx.fillStyle = headColor;
     ctx.beginPath();
     ctx.roundRect(hx + 1, hy + 1, CELL - 2, CELL - 2, 11);
@@ -400,11 +417,11 @@ export function createLaCulebritaEngine(
     for (const side of [-1, 1]) {
       const ex = cx + dx * 7 + -dy * side * 8;
       const ey = cy + dy * 7 + dx * side * 8;
-      ctx.fillStyle = WHITE;
+      ctx.fillStyle = pal.white;
       ctx.beginPath();
       ctx.arc(ex, ey, 5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = INK;
+      ctx.fillStyle = pal.pupil;
       ctx.beginPath();
       ctx.arc(ex + dx * 2, ey + dy * 2, 2.5, 0, Math.PI * 2);
       ctx.fill();
@@ -413,10 +430,10 @@ export function createLaCulebritaEngine(
 
   function draw() {
     if (!ctx) return;
-    ctx.fillStyle = INK;
+    ctx.fillStyle = pal.bg;
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     drawGrid();
-    if (fruit !== null) drawFruit(fruit, PINK, 12);
+    if (fruit !== null) drawFruit(fruit, pal.fruit, pal.glow.fruit);
     drawGolden();
     drawSnake();
   }
@@ -490,6 +507,9 @@ export function createLaCulebritaEngine(
         return;
       }
       if (isActive()) accelerating = true;
+    },
+    setSkin(skin) {
+      pal = SKINS[skin];
     },
     setMuted() {
       // Juego silencioso.

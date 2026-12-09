@@ -1,8 +1,11 @@
 # Engine contract fit
 
-The current contract is v2.1, in `specs/006-la-culebrita-integration/contracts/engine.md`
-(it supersedes 005's v2 and 002's v1). A later integration may have replaced it: always use the
-highest-numbered `specs/*/contracts/engine.md`, and compare against the **current code**
+The current contract is v2.2: `specs/006-la-culebrita-integration/contracts/engine.md` (v2.1,
+which supersedes 005's v2 and 002's v1) plus the skins in
+`specs/008-game-skins/contracts/skins.md` (`options.skin`, `setSkin`, one `skins.ts` per engine
+with `clasico`/`neon`/`retro`). A later feature may have replaced them: always use the
+highest-numbered `specs/*/contracts/engine.md` and `specs/*/contracts/skins.md`, and compare
+against the **current code**
 (`lib/games/engine.ts`, `components/game/engines.ts`, `components/game/GameScreen.tsx`). The
 code wins over any doc.
 
@@ -19,6 +22,7 @@ The game fits the current contract only if every answer is "yes":
 | 5   | Its mobile field is `4/3` or `3/4` (`mobileAspect`), and it also plays well in the 4:3 desktop slot?                                                                                                     | Bloques Bravos (3/4)                                |
 | 6   | Only one asset group can fail (`onError("sprites")`), sounds never error, or it has no assets at all?                                                                                                     | Ladrillazo (sprites), the others (no assets)        |
 | 7   | Its in-game notices fit an optional per-engine `Notice` component (Spanish text, rendered while playing), or it needs none? The engine itself draws no text.                                           | Ladrillazo (`LadrillazoNotice`)                     |
+| 8   | Every colour it draws can come from a palette in `lib/games/<slug>/skins.ts`, with the three skins `clasico`, `neon` and `retro` (≤ 5 colours, no glow, its own flavour), swapped by `setSkin` without reloading? | all four engines (sprites: Ladrillazo recolours its sheet at load) |
 
 Any "no" means the feature starts by generalizing the contract.
 
