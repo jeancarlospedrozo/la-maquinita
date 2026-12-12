@@ -4,7 +4,11 @@
 
 /** Motores reales registrados en components/game/engines.ts. */
 export type EngineKey =
-  "ladrillazo" | "bloques-bravos" | "la-culebrita" | "cometa-loca";
+  | "ladrillazo"
+  | "bloques-bravos"
+  | "la-culebrita"
+  | "cometa-loca"
+  | "salto-pixel";
 
 /** Aspectos (skins) de cada motor; "clasico" es el de siempre y el de por defecto. */
 export type SkinKey = "clasico" | "neon" | "retro";

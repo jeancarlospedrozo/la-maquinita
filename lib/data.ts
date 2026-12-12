@@ -106,11 +106,13 @@ export const games: Game[] = [
     slug: "salto-pixel",
     name: "Salto Pixel",
     category: "Plataformas",
-    record: "98.420",
+    // TODO: `record` es dato de catálogo de ejemplo; el récord real está en Supabase (lib/leaderboard.ts).
+    record: "8.640",
+    engine: "salto-pixel",
     badge: NEW,
     difficulty: "Fácil",
     players: "1 jugador",
-    duration: "3–10 min",
+    duration: "< 3 min",
     rating: 4.5,
     votes: "2.140",
     plays: "310K",
@@ -118,7 +120,18 @@ export const games: Game[] = [
     releasedAt: "2026-10-28",
     tagline: "Salta, rebota y no mires abajo.",
     description:
-      "Un pixel perdido intenta volver a su pantalla. Plataformas que se desmoronan, resortes y monedas escondidas en cada rincón.",
+      "Un pixel perdido intenta volver a su pantalla. Rebota solo de plataforma en plataforma: unas se desmoronan, otras son resortes, y hay monedas escondidas en cada rincón. Sube cinco tramos con tres vidas; si caes por debajo de la pantalla, pierdes una.",
+    controls: {
+      desktop: [
+        { keys: ["←", "→", "A", "D"], label: "Moverse (mantener)" },
+        { keys: ["ESPACIO"], label: "Salto extra (uno en el aire)" },
+        { keys: ["P"], label: "Pausa" },
+      ],
+      hud: ["← → · A D mover", "ESPACIO salto extra", "P pausa"],
+      touch: "Táctil: ◀ ▶ para moverte, A para el salto extra.",
+      tip: "Consejo: las plataformas que se desmoronan solo aguantan un rebote.",
+      pad: { vertical: false, b: false },
+    },
   },
   {
     slug: "bloques-bravos",

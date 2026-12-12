@@ -107,4 +107,12 @@ export const engines: Record<EngineKey, EngineDef> = {
     },
     aLabel: "A · disparar",
   },
+  "salto-pixel": {
+    Canvas: dynamic(() => import("./SaltoPixelCanvas"), { ssr: false }),
+    mobileAspect: "3/4",
+    stats: ["lives", "level"],
+    sound: false,
+    touch: { left: "hold", right: "hold", a: "press" },
+    aLabel: "A · salto extra",
+  },
 };
